@@ -1,0 +1,127 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BottomNavigation } from '@/components/bottom-navigation';
+import { PrimaryButton } from '@/components/primary-button';
+import { QuantityStepper } from '@/components/quantity-stepper';
+import { money, palette } from '@/constants/design';
+import { useCart } from '@/context/cart-context';
+
+export default function CartScreen() {
+  const { lines, count, subtotal, changeQuantity, remove, clear, placeOrder,
+    loading, busy, error, retry } = useCart();
+  const [lastOrderId, setLastOrderId] = useState<string | null>(null);
+
+  return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <View style={styles.heading}>
+      <View><Text style={styles.eyebrow}>YOUR ORDER</Text>
+        <Text style={styles.title}>장바구니 <Text style={styles.count}>({count})</Text></Text></View>
+      {count > 0 && <Pressable accessibilityRole="button" accessibilityLabel="장바구니 전체 비우기"
+        disabled={busy || loading} onPress={() => { setLastOrderId(null); void clear(); }}>
+        <Text style={styles.clear}>전체 비우기</Text>
+      </Pressable>}
+    </View>
+
+    {error && <View style={styles.errorBanner}><Text accessibilityRole="alert" style={styles.errorText}>{error}</Text>
+      <Pressable accessibilityRole="button" onPress={() => void retry()}><Text style={styles.retry}>새로고침</Text></Pressable></View>}
+
+    {loading ? <View style={styles.empty}><ActivityIndicator size="large" color={palette.primary} />
+      <Text style={styles.emptySubtitle}>기기에 저장된 장바구니를 불러오는 중...</Text></View>
+      : lines.length === 0 ? <View style={styles.empty}>
+      <View style={styles.emptyCircle}><Text style={styles.emptyEmoji}>{lastOrderId ? '🎉' : '🛍️'}</Text></View>
+      <Text style={styles.emptyTitle}>{lastOrderId ? '데모 주문이 저장됐어요!' : '아직 담긴 메뉴가 없어요'}</Text>
+      <Text style={styles.emptySubtitle}>{lastOrderId ? `서버에 주문 ${lastOrderId.slice(0, 8)}번을 등록했어요. 실제 결제는 없습니다.`
+        : '오늘의 커피를 골라 장바구니에 담아보세요.'}</Text>
+      <Pressable accessibilityRole="button" onPress={() => { setLastOrderId(null); router.replace('/'); }} style={styles.goMenu}>
+        <Text style={styles.goMenuText}>메뉴 보러 가기  →</Text>
+      </Pressable>
+    </View>
+      : <>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <Text style={styles.sectionTitle}>담은 메뉴</Text>
+          {lines.map((line) => <View key={line.item.id} style={styles.line}>
+            <View style={[styles.image, { backgroundColor: line.item.background }]}>
+              <Text style={styles.emoji}>{line.item.emoji}</Text>
+            </View>
+            <View style={styles.lineDetails}>
+              <View style={styles.lineTitleRow}><Text numberOfLines={1} style={styles.itemName}>{line.item.name}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${line.item.name} 제거`}
+                  disabled={busy} onPress={() => { void remove(line.item.id); }}><Text style={styles.delete}>✕</Text></Pressable></View>
+              <Text style={styles.itemEnglish}>{line.item.englishName}</Text>
+              <View style={styles.lineBottom}>
+                <Text style={styles.itemPrice}>{money(line.item.price * line.quantity)}</Text>
+                <QuantityStepper value={line.quantity} min={0} disabled={busy}
+                  onChange={(next) => { void changeQuantity(line.item.id, next); }} />
+              </View>
+            </View>
+          </View>)}
+          <View style={styles.receipt}>
+            <Text style={styles.sectionTitle}>주문 요약</Text>
+            <View style={styles.receiptRow}><Text style={styles.muted}>상품 금액</Text><Text style={styles.value}>{money(subtotal)}</Text></View>
+            <View style={styles.receiptRow}><Text style={styles.muted}>픽업 수수료</Text><Text style={styles.free}>무료</Text></View>
+            <View style={styles.divider} />
+            <View style={styles.receiptRow}><Text style={styles.totalLabel}>총 금액</Text>
+              <Text style={styles.total}>{money(subtotal)}</Text></View>
+          </View>
+          <Text style={styles.note}>장바구니는 이 기기의 SQLite에 저장돼 오프라인에서도 유지됩니다. 주문 등록 시 서버로 전송되며 실제 결제는 없습니다.</Text>
+        </ScrollView>
+        <View style={styles.footer}>
+          <PrimaryButton label={busy ? '주문 저장 중...' : '데모 주문 등록 (POST)  →'}
+            disabled={busy || loading} secondaryLabel={money(subtotal)}
+            onPress={() => { void (async () => {
+              const order = await placeOrder();
+              if (order) setLastOrderId(order.id);
+            })(); }} />
+        </View>
+      </>}
+    <BottomNavigation />
+  </SafeAreaView>;
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: palette.background },
+  heading: { paddingHorizontal: 25, paddingTop: 27, paddingBottom: 27,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  eyebrow: { color: palette.accent, fontSize: 10, fontWeight: '800', letterSpacing: 1.3, marginBottom: 8 },
+  title: { fontSize: 28, fontWeight: '900', color: palette.text, letterSpacing: -1 },
+  count: { fontSize: 18, color: palette.primary },
+  errorBanner: { backgroundColor: '#FFF0EC', marginHorizontal: 22, marginBottom: 12,
+    padding: 12, borderRadius: 12, gap: 7 },
+  errorText: { color: '#A23A32', fontSize: 12 },
+  retry: { color: palette.primaryDark, fontSize: 12, fontWeight: '800' },
+  clear: { fontSize: 12, color: palette.subtext, textDecorationLine: 'underline' },
+  empty: { flex: 1, paddingHorizontal: 26, justifyContent: 'center', alignItems: 'center' },
+  emptyCircle: { width: 142, height: 142, borderRadius: 71, backgroundColor: palette.mint,
+    alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
+  emptyEmoji: { fontSize: 61 }, emptyTitle: { color: palette.text, fontSize: 20, fontWeight: '900' },
+  emptySubtitle: { color: palette.subtext, fontSize: 13, marginTop: 10, textAlign: 'center', lineHeight: 20 },
+  goMenu: { marginTop: 27, backgroundColor: palette.primary, paddingVertical: 15, paddingHorizontal: 22, borderRadius: 15 },
+  goMenuText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
+  content: { paddingHorizontal: 24, paddingBottom: 22, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  sectionTitle: { color: palette.text, fontSize: 16, fontWeight: '900', marginBottom: 19 },
+  line: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 12, flexDirection: 'row',
+    marginBottom: 13, borderWidth: 1, borderColor: palette.line },
+  image: { width: 99, height: 100, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  emoji: { fontSize: 48 },
+  lineDetails: { flex: 1, paddingLeft: 15, paddingTop: 4, justifyContent: 'space-between' },
+  lineTitleRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
+  itemName: { color: palette.text, fontWeight: '800', fontSize: 14, flexShrink: 1 },
+  itemEnglish: { color: palette.subtext, fontSize: 10 },
+  delete: { color: palette.subtext, fontSize: 14, paddingHorizontal: 5 },
+  lineBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  itemPrice: { color: palette.text, fontWeight: '800', fontSize: 14 },
+  receipt: { marginTop: 21, backgroundColor: '#FFFFFF', padding: 22, borderRadius: 21,
+    borderWidth: 1, borderColor: palette.line },
+  receiptRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
+  muted: { color: palette.subtext, fontSize: 13 },
+  value: { fontSize: 13, fontWeight: '700', color: palette.text },
+  free: { color: palette.primary, fontSize: 13, fontWeight: '800' },
+  divider: { height: 1, backgroundColor: palette.line, marginTop: 21, marginBottom: 4 },
+  totalLabel: { color: palette.text, fontSize: 15, fontWeight: '900' },
+  total: { color: palette.primaryDark, fontSize: 19, fontWeight: '900' },
+  note: { color: palette.subtext, fontSize: 10, lineHeight: 17, textAlign: 'center', marginTop: 23 },
+  footer: { backgroundColor: '#FFFFFF', paddingHorizontal: 23, paddingVertical: 12,
+    borderTopWidth: 1, borderTopColor: palette.line },
+});

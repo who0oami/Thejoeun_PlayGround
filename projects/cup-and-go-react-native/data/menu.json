@@ -1,0 +1,9 @@
+[
+  {"id":"espresso","name":"클래식 에스프레소","englishName":"Classic Espresso","category":"coffee","description":"깊고 진한 초콜릿 향과 고소한 여운이 남는 시그니처 에스프레소.","price":3800,"emoji":"☕","background":"#E9D6C4","badge":"BEST"},
+  {"id":"latte","name":"바닐라 빈 라떼","englishName":"Vanilla Bean Latte","category":"coffee","description":"마다가스카르 바닐라와 부드러운 우유가 어우러진 달콤한 라떼.","price":5200,"emoji":"🥛","background":"#F2E6D2","badge":"POPULAR"},
+  {"id":"americano","name":"아이스 아메리카노","englishName":"Iced Americano","category":"coffee","description":"산뜻한 산미와 균형 잡힌 바디감, 매일 마시기 좋은 커피.","price":4200,"emoji":"🧊","background":"#DCE6EA","badge":null},
+  {"id":"matcha","name":"제주 말차 라떼","englishName":"Jeju Matcha Latte","category":"noncoffee","description":"진한 제주 말차와 고소한 우유의 깔끔한 조화.","price":5800,"emoji":"🍵","background":"#DBE8D6","badge":"NEW"},
+  {"id":"lemonade","name":"레몬 스파클링","englishName":"Lemon Sparkling","category":"noncoffee","description":"생레몬의 상큼함을 톡톡 터지는 탄산에 담았어요.","price":5500,"emoji":"🍋","background":"#F5E8B9","badge":null},
+  {"id":"croissant","name":"버터 크루아상","englishName":"Butter Croissant","category":"bakery","description":"겹겹이 결이 살아 있는 프랑스산 버터 크루아상.","price":3900,"emoji":"🥐","background":"#F0DEC7","badge":"BEST"},
+  {"id":"cookie","name":"초코칩 쿠키","englishName":"Chocolate Chip Cookie","category":"bakery","description":"진한 다크초콜릿과 브라운 버터를 넣은 꾸덕한 쿠키.","price":3200,"emoji":"🍪","background":"#EAD6C4","badge":null}
+]
