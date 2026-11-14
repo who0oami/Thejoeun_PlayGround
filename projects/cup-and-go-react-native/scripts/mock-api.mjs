@@ -84,6 +84,7 @@ function snapshot(items, menuById) {
   };
 }
 
+/** @param {{ databaseFile?: string | URL }} [options] */
 export function createMockApiServer({ databaseFile = defaultDbFile } = {}) {
   const path = databaseFile === ':memory:' ? ':memory:' :
     databaseFile instanceof URL ? fileURLToPath(databaseFile) : databaseFile;
