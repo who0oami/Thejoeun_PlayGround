@@ -1,0 +1,98 @@
+name: Cup & Go native QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cup-and-go-native-qa.yml'
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: projects/cup-and-go-react-native
+    env:
+      CI: '1'
+      EXPO_PUBLIC_API_URL: http://127.0.0.1:4000
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/cup-and-go-react-native
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies and validate Expo
+        run: |
+          npm install --no-audit --no-fund
+          npx expo install --check
+          npm run typecheck
+          npm run test:sqlite
+      - name: Boot an available iPhone simulator
+        run: |
+          xcodebuild -version
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(),reverse=True) for x in v if x["name"].startswith("iPhone") and x.get("isAvailable",True)))')
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+      - name: Start local API and React Native app in Expo Go
+        run: |
+          mkdir -p qa-artifacts
+          npm run api > qa-artifacts/api.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4000/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4000/health
+          npx expo start --ios --localhost > qa-artifacts/metro.log 2>&1 &
+          for i in {1..120}; do
+            if curl -fsS http://127.0.0.1:8081/status && xcrun simctl get_app_container booted host.exp.Exponent app >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          xcrun simctl get_app_container booted host.exp.Exponent app
+          xcrun simctl openurl booted exp://127.0.0.1:8081
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          "$HOME/.maestro/bin/maestro" --version
+      - name: Test actual iOS UI and SQLite persistence
+        run: |
+          cat > qa-artifacts/cart-flow.yml <<'YAML'
+          appId: host.exp.Exponent
+          ---
+          - openLink: exp://127.0.0.1:8081
+          - extendedWaitUntil:
+              visible: "메뉴 검색"
+              timeout: 120000
+          - tapOn: "메뉴 검색"
+          - inputText: "Vanilla"
+          - hideKeyboard
+          - tapOn: ".*바닐라 빈 라떼.*상세 보기.*"
+          - assertVisible: "수량 선택"
+          - tapOn: "수량 늘리기"
+          - tapOn: "장바구니에 담기.*"
+          - extendedWaitUntil:
+              visible: "담은 메뉴"
+              timeout: 15000
+          - assertVisible: "바닐라 빈 라떼"
+          - assertVisible: "수량 2"
+          - takeScreenshot: qa-artifacts/ios-cart-before-restart
+          - stopApp
+          - openLink: exp://127.0.0.1:8081
+          - extendedWaitUntil:
+              visible: "장바구니 열기"
+              timeout: 120000
+          - tapOn: "장바구니 열기"
+          - assertVisible: "바닐라 빈 라떼"
+          - assertVisible: "수량 2"
+          - tapOn: "수량 늘리기"
+          - assertVisible: "수량 3"
+          - takeScreenshot: qa-artifacts/ios-cart-after-restart
+          - tapOn: "바닐라 빈 라떼 제거"
+          - assertVisible: "아직 담긴 메뉴가 없어요"
+          - takeScreenshot: qa-artifacts/ios-cart-empty
+          YAML
+          "$HOME/.maestro/bin/maestro" test qa-artifacts/cart-flow.yml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cup-and-go-ios-qa
+          path: projects/cup-and-go-react-native/qa-artifacts
