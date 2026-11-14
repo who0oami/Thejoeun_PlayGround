@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/cup-and-go-native-qa.yml'
+      - 'projects/cup-and-go-react-native/**'
 permissions:
   contents: read
 jobs:
@@ -24,12 +25,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies and validate Expo
-        run: |
-          npm install --no-audit --no-fund
-          npx expo install --check
-          npm run typecheck
-          npm run test:sqlite
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate Expo dependencies
+        run: npx expo install --check
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Run API and SQLite tests
+        run: npm test
       - name: Boot an available iPhone simulator
         run: |
           xcodebuild -version
