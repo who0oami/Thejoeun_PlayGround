@@ -45,3 +45,12 @@
 - [ ] TypeScript 전체 타입 검사·ESLint·Expo 번들 (npm 레지스트리 연결 불가)
 
 완료 항목만 이력서/블로그에 기재할 것. 실기기 확인 후 실행 OS/기종, 검증 날짜, 스크린샷과 실패/수정 내용을 기록하세요.
+
+## 2026-11-14 추가 확인
+
+- [x] Node.js 22.16 / SQLite 자동 테스트 4개 재실행 통과.
+- [x] 별도의 GitHub Pages 웹 체험판 HTML (Git blob `63664e5575c8332bb508589a7c210726f12add36`)을 Chromium 144에 로컬 문서로 렌더링해 UI 시나리오 10개 통과, 페이지 JS 오류 0건. 저장소 제한으로 정상 저장·복원은 모의 localStorage 사용. 저장 불가 시 오류 표시 및 장바구니 보존 확인.
+- [ ] 공개 사이트 및 Safari 실접속 검증.
+- [ ] Expo Go 또는 iOS/Android 시뮬레이터·실기기에서 React Native 앱 실행 및 네이티브 SQLite 재실행 검증.
+
+현재 프로젝트는 Expo SDK 58, expo-sqlite ~58.0.17을 사용한다. Expo Go의 SQLite 지원과 실제 앱 실행 성공은 별개다. Android에서는 SDK 58과 호환되는 Expo Go를 https://expo.dev/go 에서 확인한다. iPhone App Store의 Expo Go는 공식 문서상 SDK 54까지만 제공되므로 SDK 58은 호환 iOS 시뮬레이터 또는 별도 개발 빌드가 필요하다. 실기기 API 연결에는 개발 머신 LAN IP로 EXPO_PUBLIC_API_URL을 지정하고 서버를 함께 실행한다. 참고: https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/.
