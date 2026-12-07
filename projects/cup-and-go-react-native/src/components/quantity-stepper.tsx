@@ -18,10 +18,10 @@ export function QuantityStepper({ value, onChange, min = 1, max = 20, disabled =
 }
 
 const styles = StyleSheet.create({
-  root: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 5,
-    backgroundColor: palette.muted, borderRadius: 15 },
-  control: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  root: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 3,
+    backgroundColor: palette.muted, borderRadius: 8 },
+  control: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   symbol: { color: palette.text, fontSize: 21, fontWeight: '500' },
   muted: { color: '#C5C9C4' },
-  count: { fontSize: 16, fontWeight: '800', color: palette.text, minWidth: 15, textAlign: 'center' },
+  count: { fontSize: 16, fontWeight: '600', color: palette.text, minWidth: 15, textAlign: 'center' },
 });
