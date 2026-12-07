@@ -1,5 +1,6 @@
 // This is a local learning-only server, not an internet-exposed checkout backend.
 // Node.js 22.13+ includes node:sqlite (experimental in Node 22).
+import {createAudit,createSecurity} from './security.mjs';
 import {createReceiptSigner} from './pqc.mjs';
 import { createAuth } from './auth.mjs';
 import { createServer } from 'node:http';
@@ -88,7 +89,7 @@ function snapshot(items, menuById) {
 }
 
 /** @param {{ databaseFile?: string | URL }} [options] */
-export function createMockApiServer({ databaseFile = defaultDbFile, adminToken = process.env.CUP_ADMIN_TOKEN ?? '', authKey = process.env.CUP_AUTH_KEY, adminEmail = process.env.CUP_ADMIN_EMAIL, adminPassword = process.env.CUP_ADMIN_PASSWORD, emailDelivery } = {}) {
+export function createMockApiServer({ databaseFile = defaultDbFile, adminToken = process.env.CUP_ADMIN_TOKEN ?? '', authKey = process.env.CUP_AUTH_KEY, adminEmail = process.env.CUP_ADMIN_EMAIL, adminPassword = process.env.CUP_ADMIN_PASSWORD, emailDelivery,securityEmail=process.env.CUP_SECURITY_EMAIL,securityPassword=process.env.CUP_SECURITY_PASSWORD } = {}) {
   const path = databaseFile === ':memory:' ? ':memory:' :
     databaseFile instanceof URL ? fileURLToPath(databaseFile) : databaseFile;
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
@@ -111,9 +112,11 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
       PRIMARY KEY (client_id, item_id)
     );
   `);
-  const auth = authKey ? createAuth(db,authKey,adminEmail,adminPassword,emailDelivery) : null;
+  const audit=createAudit(db);
+  const auth = authKey ? createAuth(db,authKey,adminEmail,adminPassword,emailDelivery,{securityEmail,securityPassword,audit}) : null;
   if (!auth && db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").get()) { db.close(); throw Error('CUP_AUTH_KEY required for account database'); }
   const signer=auth?createReceiptSigner(db,authKey):null;
+  const security=signer?createSecurity(db,signer,audit):null;
   const present=order=>signer?signer.inspect(order):order;
   // Customer responses keep verification results but omit technical signature metadata.
   const presentCustomer=order=>{const result=present(order);if(!result.payment)return result;const payment={...result.payment};delete payment.receipt;delete payment.refundReceipt;return {...result,payment};};
@@ -131,12 +134,18 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
     if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
     try {
       if(auth) { await auth.ready; res.setHeader('Cache-Control','no-store'); }
-      if (url.pathname.startsWith('/auth/') || ['/admin/login','/admin/customers'].includes(url.pathname)) {
+      if (url.pathname.startsWith('/auth/') || ['/admin/login','/admin/mfa','/admin/customers','/security/login','/security/mfa'].includes(url.pathname)) {
         if (!auth) throw new ApiError(503,'계정 인증이 설정되지 않았어요.');
         res.setHeader('Cache-Control','no-store');
         return send(res,200,await auth.handle(req,url.pathname,readBody));
       }
       if(url.pathname==='/auth-pqc/public-key'&&req.method==='GET'&&signer){return send(res,200,{algorithm:'ML-DSA-65',keyId:signer.keyId,publicKey:signer.publicKey});}
+      if(req.method==='GET'&&['/security','/security/app.js','/security/style.css'].includes(url.pathname)){
+       const name=url.pathname==='/security'?'index.html':url.pathname.split('/').pop();
+       res.setHeader('Content-Type',name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');
+       res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'");res.setHeader('Cache-Control','no-store');return res.end(readFileSync(new URL('../security-web/'+name,import.meta.url)));
+      }
+      if(url.pathname.startsWith('/security/')){if(!security)throw new ApiError(503,'보안 기능이 설정되지 않았어요.');const user=auth.session(req,'security_admin');return send(res,200,await security(req,url.pathname,readBody,user));}
       if (url.pathname === '/health' && req.method === 'GET') {
         return send(res, 200, { status: 'ok', storage: 'sqlite' });
       }
@@ -155,10 +164,11 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
       }
       if (url.pathname.startsWith('/admin/orders')) {
         const a = Buffer.from(String(req.headers.authorization ?? '')), b = Buffer.from('Bearer '+adminToken);
-        if (auth) auth.session(req,'admin');
+        const admin=auth?auth.session(req,'admin'):null;
+        if (auth) { /* authenticated above */ }
         else if (adminToken.length < 12 || a.length !== b.length || !timingSafeEqual(a,b)) throw new ApiError(401,'관리자 인증이 필요해요.');
         res.setHeader('Cache-Control','no-store');
-        if (req.method === 'GET' && url.pathname === '/admin/orders') return send(res,200,db.prepare('SELECT order_json,client_id FROM orders ORDER BY created_at DESC').all().map(r=>({...present(JSON.parse(r.order_json)),...(auth?{customerName:auth.customerName(r.client_id)}:{})})));
+        if (req.method === 'GET' && url.pathname === '/admin/orders') return send(res,200,db.prepare('SELECT order_json,client_id FROM orders ORDER BY created_at DESC').all().map(r=>({...presentCustomer(JSON.parse(r.order_json)),...(auth?{customerName:auth.customerName(r.client_id)}:{})})));
         const match = /^\/admin\/orders\/([a-zA-Z0-9-]+)$/.exec(url.pathname);
         if (!match || !['PATCH','DELETE'].includes(req.method)) throw new ApiError(405,'지원하지 않는 요청이에요.');
         const body = await readBody(req);
@@ -172,11 +182,12 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         const at = new Date().toISOString();
         const order = {...current,status,updatedAt:at,history:[...(current.history ?? [{status:'demo_placed',at:current.createdAt}]),{status,at,...(status==='cancelled'?{reason}:{})}],...(status==='cancelled'?{cancelReason:reason,cancelledAt:at}:{})};
         if(status==='cancelled'&&current.payment?.status==='paid')order.payment={...current.payment,status:'refunded',refundId:randomUUID(),refundedAt:at,refundAmount:current.payment.amount};
-        if(signer&&current.payment?.receipt&&signer.check(current,'payment')!=='valid')throw new ApiError(409,'결제 영수증 서명 검증에 실패했어요.');
+        if(signer&&current.payment&&signer.inspect(current).payment.verification==='invalid')throw new ApiError(409,'결제 영수증 서명 검증에 실패했어요.');
         if(signer&&order.payment?.status==='refunded')order.payment.refundReceipt=signer.issue(order,'refund');
         const result = db.prepare('UPDATE orders SET order_json = ? WHERE id = ? AND order_json = ?').run(JSON.stringify(order),current.id,row.order_json);
         if (result.changes !== 1) throw new ApiError(409,'주문이 변경됐어요. 다시 조회해 주세요.');
-        return send(res,200,present(order));
+        audit(status==='cancelled'?'order.refund':'order.status','success',admin?.id,admin?.role,order.id);
+        return send(res,200,presentCustomer(order));
       }
       if (!/^\/(cart|orders)(\/|$)/.test(url.pathname)) throw new ApiError(404, 'API 경로를 찾을 수 없어요.');
       const id = auth ? 'acct_'+auth.session(req,'customer').id : clientKey(req);
@@ -212,7 +223,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         const paymentRequest=body.payment;
         if(auth||paymentRequest!==undefined){
           if(!paymentRequest||!PAYMENT_METHODS.has(paymentRequest.method)||!['success','failure'].includes(paymentRequest.scenario))throw new ApiError(422,'모의 결제 수단과 테스트 결과를 선택해 주세요.');
-          if(paymentRequest.scenario==='failure')throw new ApiError(402,'모의 결제가 거절됐어요. 장바구니는 유지됩니다.');
+          if(paymentRequest.scenario==='failure'){audit('payment.declined','failure',auth?id.slice(5):null,auth?'customer':null);throw new ApiError(402,'모의 결제가 거절됐어요. 장바구니는 유지됩니다.');}
           if(paymentRequest.expectedAmount!==current.subtotal)throw new ApiError(409,'상품 금액이 변경됐어요. 메뉴를 확인해 주세요.');
         }
         const createdAt=new Date().toISOString();
@@ -220,6 +231,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         if(signer&&order.payment)order.payment.receipt=signer.issue(order,'payment');
         db.prepare('INSERT INTO orders (id, client_id, request_id, item_signature, order_json, created_at) VALUES (?, ?, ?, ?, ?, ?)')
           .run(order.id, id, body.requestId, signature, JSON.stringify(order), order.createdAt);
+        if(order.payment)audit('payment.created','success',auth?id.slice(5):null,auth?'customer':null,order.id);
         return send(res, 201, { order:presentCustomer(order), alreadyCreated: false });
       }
 

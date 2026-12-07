@@ -8,7 +8,7 @@ export function createEmailDelivery(){
  const apiKey=process.env.CUP_RESEND_API_KEY,from=process.env.CUP_EMAIL_FROM;
  if(!apiKey||!from)return async()=>{throw Object.assign(Error('이메일 발송 환경이 설정되지 않았어요.'),{status:503});};
  return async ({email,code,purpose})=>{
-  const res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({from,to:[email],subject:purpose==='signup'?'Cup & Go 회원가입 인증':'Cup & Go 비밀번호 재설정',text:'인증번호: '+code+' (10분 이내 사용, 타인에게 공유하지 마세요.)'}),signal:AbortSignal.timeout(8000)});
+  const res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({from,to:[email],subject:purpose.startsWith('mfa-')?'Cup & Go 관리자 로그인 인증':purpose==='signup'?'Cup & Go 회원가입 인증':'Cup & Go 비밀번호 재설정',text:'인증번호: '+code+' (10분 이내 사용, 타인에게 공유하지 마세요.)'}),signal:AbortSignal.timeout(8000)});
   if(!res.ok)throw Object.assign(Error('이메일을 발송하지 못했어요. 잠시 후 다시 시도해 주세요.'),{status:503});
  };
 }
