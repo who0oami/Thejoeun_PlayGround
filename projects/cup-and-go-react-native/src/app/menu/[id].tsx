@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenStatus } from '@/components/screen-status';
 import { PrimaryButton } from '@/components/primary-button';
 import { QuantityStepper } from '@/components/quantity-stepper';
 import { money, palette } from '@/constants/design';
@@ -12,7 +13,7 @@ import { useMenu } from '@/hooks/use-menu';
 export default function MenuDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { items, loading, error, retry } = useMenu();
-  const { add, busy, loading: cartLoading, error: cartError, clearError } = useCart();
+  const { add, busy, loading: cartLoading, error: cartError, clearError, retry: retryCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const item = items.find((entry) => entry.id === id);
 
@@ -26,16 +27,9 @@ export default function MenuDetailScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel="장바구니로 이동" style={styles.back}
         onPress={() => router.push('/cart')}><Text style={styles.cartIcon}>▢</Text></Pressable>
     </View>
-    {loading ? <View style={styles.center}><ActivityIndicator color={palette.primary} size="large" />
-      <Text style={styles.muted}>메뉴를 확인하고 있어요...</Text></View>
-      : error || !item ? <View style={styles.center}>
-        <Text style={styles.errorEmoji}>☁️</Text>
-        <Text style={styles.title}>메뉴를 확인할 수 없어요.</Text>
-        <Text style={styles.muted}>{error || '요청하신 메뉴가 존재하지 않아요.'}</Text>
-        <Pressable onPress={error ? retry : goBack} style={styles.retry}>
-          <Text style={styles.retryText}>{error ? '다시 시도하기' : '메뉴로 돌아가기'}</Text>
-        </Pressable>
-      </View>
+    {loading ? <ScreenStatus kind="loading" title="메뉴를 확인하고 있어요..." />
+      : error ? <ScreenStatus kind="error" title="메뉴를 확인할 수 없어요" message={error} action={{ label: '다시 시도하기', onPress: retry }} />
+      : !item ? <ScreenStatus kind="empty" title="요청하신 메뉴가 존재하지 않아요" action={{ label: '메뉴로 돌아가기', onPress: goBack }} />
       : <>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={[styles.visual, { backgroundColor: item.background }]}>
@@ -59,8 +53,8 @@ export default function MenuDetailScreen() {
           </View>
         </ScrollView>
         <View style={styles.footer}>
-          {cartError && <Text accessibilityRole="alert" style={styles.apiError}>{cartError}</Text>}
-          <PrimaryButton label={busy ? '서버에 저장하는 중...' : '장바구니에 담기  →'}
+          {cartError && <><Text accessibilityRole="alert" style={styles.apiError}>{cartError}</Text><Pressable disabled={busy || cartLoading} accessibilityRole="button" onPress={() => { void retryCart(); }}><Text style={styles.retryText}>장바구니 다시 불러오기</Text></Pressable></>}
+          <PrimaryButton label={busy ? '기기에 저장하는 중...' : '장바구니에 담기  →'}
             secondaryLabel={money(item.price * quantity)} disabled={cartLoading || busy}
             onPress={() => { clearError(); void (async () => {
               if (await add(item, quantity)) router.push('/cart');

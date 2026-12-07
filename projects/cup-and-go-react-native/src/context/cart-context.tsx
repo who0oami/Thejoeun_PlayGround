@@ -35,6 +35,8 @@ export function CartProvider({ children }: PropsWithChildren) {
 
   const retry = useCallback(async () => {
     if (inFlight.current) return;
+    inFlight.current = true;
+    readyRef.current = false;
     setLoading(true);
     setError(null);
     try {
@@ -44,11 +46,34 @@ export function CartProvider({ children }: PropsWithChildren) {
       readyRef.current = false;
       setError(cause instanceof Error ? cause.message : '기기에 저장된 장바구니를 불러올 수 없어요.');
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { void retry(); }, [retry]);
+  useEffect(() => {
+    let active = true;
+    inFlight.current = true;
+    readyRef.current = false;
+    // Initial loading is already true. Only publish the asynchronous SQLite result.
+    void loadLocalCart()
+      .then((savedLines) => {
+        if (!active) return;
+        readyRef.current = true;
+        setLines(savedLines);
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        readyRef.current = false;
+        setError(cause instanceof Error ? cause.message : '기기에 저장된 장바구니를 불러올 수 없어요.');
+      })
+      .finally(() => {
+        if (!active) return;
+        inFlight.current = false;
+        setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   const perform = useCallback(async <T,>(operation: () => Promise<T>, update: (result: T) => void): Promise<T | null> => {
     if (inFlight.current || loading || !readyRef.current) {
