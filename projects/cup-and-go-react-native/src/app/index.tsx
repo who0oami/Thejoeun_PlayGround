@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomNavigation } from '@/components/bottom-navigation';
+import { ScreenStatus } from '@/components/screen-status';
+import { filterMenu } from '@/domain/menu-filter';
 import { MenuCard } from '@/components/menu-card';
 import { palette } from '@/constants/design';
 import { useCart } from '@/context/cart-context';
@@ -20,10 +22,7 @@ export default function MenuScreen() {
   const { count } = useCart();
   const [category, setCategory] = useState<MenuCategory | 'all'>('all');
   const [search, setSearch] = useState('');
-  const filtered = useMemo(() => items.filter((item) =>
-    (category === 'all' || item.category === category) &&
-    `${item.name} ${item.englishName}`.toLowerCase().includes(search.trim().toLowerCase()),
-  ), [category, items, search]);
+  const filtered = useMemo(() => filterMenu(items, category, search), [category, items, search]);
 
   return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
@@ -69,20 +68,10 @@ export default function MenuScreen() {
         </Pressable>)}
       </ScrollView>
 
-      {loading ? <View style={styles.status}><ActivityIndicator size="large" color={palette.primary} />
-        <Text style={styles.statusText}>오늘의 메뉴를 준비하고 있어요...</Text></View>
-        : error ? <View style={styles.statusCard}>
-          <Text style={styles.statusEmoji}>☁️</Text>
-          <Text style={styles.statusTitle}>메뉴를 불러오지 못했어요</Text>
-          <Text style={styles.statusText}>{error}</Text>
-          <Pressable accessibilityRole="button" onPress={retry} style={styles.retryButton}>
-            <Text style={styles.retryText}>다시 시도하기  ↻</Text>
-          </Pressable>
-        </View>
-        : filtered.length === 0 ? <View style={styles.status}>
-          <Text style={styles.statusEmoji}>🔎</Text>
-          <Text style={styles.statusText}>검색 결과가 없어요. 다른 메뉴를 찾아보세요.</Text>
-        </View>
+      {loading ? <ScreenStatus kind="loading" title="오늘의 메뉴를 준비하고 있어요..." />
+        : error ? <ScreenStatus kind="error" title="메뉴를 불러오지 못했어요" message={error} action={{ label: '다시 시도하기', onPress: retry }} />
+        : filtered.length === 0 ? <ScreenStatus kind="empty" title={items.length ? '검색 결과가 없어요' : '등록된 메뉴가 없어요'}
+          action={items.length ? { label: '검색 초기화', onPress: () => { setSearch(''); setCategory('all'); } } : { label: '다시 불러오기', onPress: retry }} />
         : <View style={styles.grid}>{filtered.map((item) => <MenuCard key={item.id} item={item}
           onPress={() => router.push({ pathname: '/menu/[id]', params: { id: item.id } })} />)}</View>}
       <Text style={styles.disclaimer}>학습용 데모 서비스 · 실제 주문 및 결제는 진행되지 않아요.</Text>
