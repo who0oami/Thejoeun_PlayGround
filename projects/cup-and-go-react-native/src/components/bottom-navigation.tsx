@@ -9,6 +9,7 @@ const tabs = [
   { path: '/catalog', label: '메뉴', icon: 'cup' },
   { path: '/cart', label: '장바구니', icon: 'bag' },
   { path: '/orders', label: '주문 내역', icon: 'receipt' },
+  { path: '/profile', label: 'MY', icon: 'user' },
 ] as const;
 export function BottomNavigation() {
   const pathname = usePathname();

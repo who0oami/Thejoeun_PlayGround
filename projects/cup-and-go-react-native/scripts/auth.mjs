@@ -73,5 +73,6 @@ export function createAuth(db, keyHex, adminEmail, adminPassword) {
     if(path==='/admin/customers'&&req.method==='GET'){session(req,'admin');return db.prepare("SELECT * FROM users WHERE role='customer' ORDER BY created_at DESC").all().map(u=>{const p=publicUser(u);const orders=db.prepare('SELECT order_json FROM orders WHERE client_id=?').all('acct_'+p.id).map(x=>JSON.parse(x.order_json));return {id:p.id,name:p.name,email:p.email.replace(/^(.{1,2})[^@]*@/,'$1***@'),createdAt:p.createdAt,orderCount:orders.length,orderTotal:orders.filter(o=>o.status!=='cancelled').reduce((s,o)=>s+o.subtotal,0)};});}
     throw fail(405,'지원하지 않는 요청이에요.');
   }
-  return {handle,session,ready};
+  function customerName(clientId){if(!clientId.startsWith('acct_'))return null;const u=db.prepare('SELECT id,name_enc FROM users WHERE id=?').get(clientId.slice(5));return u?decrypt(u.name_enc,u.id,'name'):null;}
+  return {handle,session,ready,customerName};
 }

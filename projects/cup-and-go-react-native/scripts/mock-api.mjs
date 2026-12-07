@@ -110,6 +110,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
     );
   `);
   const auth = authKey ? createAuth(db,authKey,adminEmail,adminPassword) : null;
+  if (!auth && db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").get()) { db.close(); throw Error('CUP_AUTH_KEY required for account database'); }
   const menu = JSON.parse(readFileSync(menuFile, 'utf8'));
   const menuById = new Map(menu.map(item => [item.id, item]));
   const selectCart = db.prepare('SELECT item_id AS itemId, quantity FROM server_cart_items WHERE client_id = ? ORDER BY item_id');
@@ -123,6 +124,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
     try {
+      if(auth) { await auth.ready; res.setHeader('Cache-Control','no-store'); }
       if (url.pathname.startsWith('/auth/') || ['/admin/login','/admin/customers'].includes(url.pathname)) {
         if (!auth) throw new ApiError(503,'계정 인증이 설정되지 않았어요.');
         res.setHeader('Cache-Control','no-store');
@@ -149,7 +151,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         if (auth) auth.session(req,'admin');
         else if (adminToken.length < 12 || a.length !== b.length || !timingSafeEqual(a,b)) throw new ApiError(401,'관리자 인증이 필요해요.');
         res.setHeader('Cache-Control','no-store');
-        if (req.method === 'GET' && url.pathname === '/admin/orders') return send(res,200,db.prepare('SELECT order_json FROM orders ORDER BY created_at DESC').all().map(r=>JSON.parse(r.order_json)));
+        if (req.method === 'GET' && url.pathname === '/admin/orders') return send(res,200,db.prepare('SELECT order_json,client_id FROM orders ORDER BY created_at DESC').all().map(r=>({...JSON.parse(r.order_json),...(auth?{customerName:auth.customerName(r.client_id)}:{})})));
         const match = /^\/admin\/orders\/([a-zA-Z0-9-]+)$/.exec(url.pathname);
         if (!match || !['PATCH','DELETE'].includes(req.method)) throw new ApiError(405,'지원하지 않는 요청이에요.');
         const body = await readBody(req);
@@ -245,7 +247,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
 
 if (process.argv[1] && new URL(`file://${process.argv[1]}`).href === import.meta.url) {
   const port = Number(process.env.PORT ?? 4000);
-  createMockApiServer().listen(port, '0.0.0.0', () => {
+  createMockApiServer().listen(port, process.env.CUP_API_HOST || '127.0.0.1', () => {
     process.stdout.write(`Cup & Go SQLite API: http://localhost:${port}/menu + /orders\n`);
   });
 }

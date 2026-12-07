@@ -7,3 +7,6 @@ Set CUP_AUTH_KEY to a persistent random 32-byte hex key, CUP_ADMIN_EMAIL and CUP
 Endpoints: POST /auth/register {name,email,password}; POST /auth/login and /admin/login {email,password}; GET /auth/me; POST /auth/logout; GET /admin/customers. Bearer tokens expire in eight hours; database stores SHA-256 token digests. scrypt N=32768,r=8,p=3 with random per-user salt. AES-256-GCM encrypts name/email, with separated HMAC lookup key. Legacy orders remain separate.
 
 Next: integrate RN login and secure token storage, admin login form, account-scoped cart, tests, mock payment state machine, signed receipt ML-DSA, authenticated hybrid PQC TLS experiment. Never describe password hashing as PQC or use a homegrown payment channel.
+
+## UI integration
+The RN login gate, registration, profile, logout and account-scoped cart are now wired. Sessions are memory-only deliberately: closing the app requires login again. Native cart uses a separate SQLite file per account; web cart and pending checkout keys are account-specific. Admin web signs in with email/password and displays masked customer emails and order totals. Existing guest cart is not migrated. Start the auth-enabled server with a stable key. Bind to loopback by default; use only synthetic accounts. Test on the Mac before merging. Payment and PQC remain separate work.

@@ -29,10 +29,10 @@ export async function getOrCreateDemoId(): Promise<string> {
 }
 
 // A persisted request id prevents a network retry from creating a duplicate demo order.
-export async function getCheckoutRequestId(lines: CartLine[]): Promise<string> {
+export async function getCheckoutRequestId(lines: CartLine[], accountId = 'guest'): Promise<string> {
   const signature = JSON.stringify(lines.map(line => ({ id: line.item.id, quantity: line.quantity }))
     .sort((a, b) => a.id.localeCompare(b.id)));
-  const previous = await AsyncStorage.getItem(PENDING_KEY);
+  const previous = await AsyncStorage.getItem(PENDING_KEY+':'+accountId);
   if (previous) {
     try {
       const parsed = JSON.parse(previous) as { signature?: string; requestId?: string };
@@ -42,21 +42,21 @@ export async function getCheckoutRequestId(lines: CartLine[]): Promise<string> {
     } catch { /* replace invalid persisted request */ }
   }
   const requestId = `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
-  await AsyncStorage.setItem(PENDING_KEY, JSON.stringify({ signature, requestId }));
+  await AsyncStorage.setItem(PENDING_KEY+':'+accountId, JSON.stringify({ signature, requestId }));
   return requestId;
 }
 
-export async function clearCheckoutRequestId(): Promise<void> {
-  await AsyncStorage.removeItem(PENDING_KEY);
+export async function clearCheckoutRequestId(accountId = 'guest'): Promise<void> {
+  await AsyncStorage.removeItem(PENDING_KEY+':'+accountId);
 }
 
-export async function submitOrder(clientId: string, lines: CartLine[], requestId: string): Promise<DemoOrder> {
+export async function submitOrder(clientId: string, lines: CartLine[], requestId: string, token?:string): Promise<DemoOrder> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
     const response = await fetch(`${API_BASE_URL}/orders`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Demo-Client-Id': clientId },
+      headers: { 'Content-Type': 'application/json', 'X-Demo-Client-Id': clientId, ...(token?{Authorization:'Bearer '+token}:{}) },
       body: JSON.stringify({
         requestId,
         items: lines.map(line => ({ itemId: line.item.id, quantity: line.quantity })),

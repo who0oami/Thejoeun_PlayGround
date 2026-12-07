@@ -1,9 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+import { useAuth } from '@/context/auth-context';
 import { readOrders } from '@/services/order-api';
 import type { DemoOrder } from '@/services/cart-api';
 
 export function useOrders() {
+  const token=useAuth().session?.token;
   const [orders, setOrders] = useState<DemoOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -21,7 +23,7 @@ export function useOrders() {
       controller = request;
       const isCurrent = () => active && controller === request && !request.signal.aborted;
       try {
-        const result = await readOrders(request.signal);
+        const result = await readOrders(request.signal,token);
         if (isCurrent()) { setOrders(result); setError(false); }
       } catch {
         if (isCurrent()) setError(true);
@@ -41,7 +43,7 @@ export function useOrders() {
       controller?.abort();
       clearTimeout(timer);
     };
-  }, []));
+  }, [token]));
 
   const retry = useCallback(() => {
     setLoading(true);
