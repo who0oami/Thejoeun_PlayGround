@@ -25,7 +25,7 @@ export default function MenuScreen() {
   const filtered = useMemo(() => filterMenu(items, category, search), [category, items, search]);
 
   return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
+    <ScrollView style={styles.body} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled">
       <View style={styles.topRow}>
         <View>
@@ -69,7 +69,7 @@ export default function MenuScreen() {
       </ScrollView>
 
       {loading ? <ScreenStatus kind="loading" title="오늘의 메뉴를 준비하고 있어요..." />
-        : error ? <ScreenStatus kind="error" title="메뉴를 불러오지 못했어요" message={error} action={{ label: '다시 시도하기', onPress: retry }} />
+        : error ? <ScreenStatus kind="error" title="메뉴를 불러오지 못했어요" message="잠시 후 다시 시도해 주세요." action={{ label: '다시 시도하기', onPress: retry }} />
         : filtered.length === 0 ? <ScreenStatus kind="empty" title={items.length ? '검색 결과가 없어요' : '등록된 메뉴가 없어요'}
           action={items.length ? { label: '검색 초기화', onPress: () => { setSearch(''); setCategory('all'); } } : { label: '다시 불러오기', onPress: retry }} />
         : <View style={styles.grid}>{filtered.map((item) => <MenuCard key={item.id} item={item}
@@ -82,6 +82,7 @@ export default function MenuScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.background },
+  body: { flex: 1, minHeight: 0 },
   content: { paddingHorizontal: 23, paddingTop: 18, paddingBottom: 20, maxWidth: 560,
     width: '100%', alignSelf: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },

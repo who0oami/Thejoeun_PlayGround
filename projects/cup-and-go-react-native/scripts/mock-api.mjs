@@ -1,7 +1,7 @@
 // This is a local learning-only server, not an internet-exposed checkout backend.
 // Node.js 22.13+ includes node:sqlite (experimental in Node 22).
 import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -85,7 +85,7 @@ function snapshot(items, menuById) {
 }
 
 /** @param {{ databaseFile?: string | URL }} [options] */
-export function createMockApiServer({ databaseFile = defaultDbFile } = {}) {
+export function createMockApiServer({ databaseFile = defaultDbFile, adminToken = process.env.CUP_ADMIN_TOKEN ?? '' } = {}) {
   const path = databaseFile === ':memory:' ? ':memory:' :
     databaseFile instanceof URL ? fileURLToPath(databaseFile) : databaseFile;
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
@@ -112,6 +112,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile } = {}) {
   const menuById = new Map(menu.map(item => [item.id, item]));
   const selectCart = db.prepare('SELECT item_id AS itemId, quantity FROM server_cart_items WHERE client_id = ? ORDER BY item_id');
   const getCart = id => snapshot(selectCart.all(id), menuById);
+  const next = {demo_placed:'preparing',preparing:'ready',ready:'completed'};
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -129,6 +130,34 @@ export function createMockApiServer({ databaseFile = defaultDbFile } = {}) {
         if (url.searchParams.get('fail') === '1') throw new ApiError(503, 'Simulated failure');
         return send(res, 200, menu);
       }
+      if (req.method === 'GET' && ['/admin','/admin/app.js','/admin/style.css'].includes(url.pathname)) {
+        const name = url.pathname === '/admin' ? 'index.html' : url.pathname.split('/').pop();
+        res.setHeader('Content-Type', name.endsWith('.html') ? 'text/html; charset=utf-8' : name.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8');
+        res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+        res.setHeader('Cache-Control','no-store');
+        return res.end(readFileSync(new URL('../admin-web/'+name,import.meta.url)));
+      }
+      if (url.pathname.startsWith('/admin/orders')) {
+        const a = Buffer.from(String(req.headers.authorization ?? '')), b = Buffer.from('Bearer '+adminToken);
+        if (adminToken.length < 12 || a.length !== b.length || !timingSafeEqual(a,b)) throw new ApiError(401,'관리자 인증이 필요해요.');
+        res.setHeader('Cache-Control','no-store');
+        if (req.method === 'GET' && url.pathname === '/admin/orders') return send(res,200,db.prepare('SELECT order_json FROM orders ORDER BY created_at DESC').all().map(r=>JSON.parse(r.order_json)));
+        const match = /^\/admin\/orders\/([a-zA-Z0-9-]+)$/.exec(url.pathname);
+        if (!match || !['PATCH','DELETE'].includes(req.method)) throw new ApiError(405,'지원하지 않는 요청이에요.');
+        const body = await readBody(req);
+        const row = db.prepare('SELECT order_json FROM orders WHERE id = ?').get(match[1]);
+        if (!row) throw new ApiError(404,'주문을 찾을 수 없어요.');
+        const current = JSON.parse(row.order_json);
+        const status = req.method === 'DELETE' ? 'cancelled' : body.status;
+        if (current.status === 'cancelled' || (status !== 'cancelled' && (!next[current.status] || next[current.status] !== status))) throw new ApiError(409,'변경할 수 없는 주문 상태예요.');
+        const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+        if (status === 'cancelled' && (!reason || reason.length > 200)) throw new ApiError(400,'취소 사유를 1~200자로 입력해 주세요.');
+        const at = new Date().toISOString();
+        const order = {...current,status,updatedAt:at,history:[...(current.history ?? [{status:'demo_placed',at:current.createdAt}]),{status,at,...(status==='cancelled'?{reason}:{})}],...(status==='cancelled'?{cancelReason:reason,cancelledAt:at}:{})};
+        const result = db.prepare('UPDATE orders SET order_json = ? WHERE id = ? AND order_json = ?').run(JSON.stringify(order),current.id,row.order_json);
+        if (result.changes !== 1) throw new ApiError(409,'주문이 변경됐어요. 다시 조회해 주세요.');
+        return send(res,200,order);
+      }
       if (!/^\/(cart|orders)(\/|$)/.test(url.pathname)) throw new ApiError(404, 'API 경로를 찾을 수 없어요.');
       const id = clientKey(req);
       if (url.searchParams.get('fail') === '1') throw new ApiError(503, 'Simulated failure');
@@ -137,6 +166,13 @@ export function createMockApiServer({ databaseFile = defaultDbFile } = {}) {
       if (req.method === 'GET' && url.pathname === '/orders') {
         const rows = db.prepare('SELECT order_json FROM orders WHERE client_id = ? ORDER BY created_at DESC').all(id);
         return send(res, 200, rows.map(row => JSON.parse(row.order_json)));
+      }
+      const detail = /^\/orders\/([a-zA-Z0-9-]+)$/.exec(url.pathname);
+      if (detail) {
+        if (req.method !== 'GET') throw new ApiError(403,'주문 변경 및 취소는 매장에서만 가능해요.');
+        const row = db.prepare('SELECT order_json FROM orders WHERE id = ? AND client_id = ?').get(detail[1],id);
+        if (!row) throw new ApiError(404,'주문을 찾을 수 없어요.');
+        return send(res,200,JSON.parse(row.order_json));
       }
       if (req.method === 'POST' && url.pathname === '/orders') {
         const body = await readBody(req);
