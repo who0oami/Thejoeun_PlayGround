@@ -18,13 +18,24 @@ test('account authentication, roles, order isolation and logout',async()=>{
  assert.ok(ta&&tb);
  assert.equal((await call('/orders')).status,401);
  assert.equal((await call('/admin/customers','GET',undefined,ta)).status,403);
- const o=await call('/orders','POST',{requestId:'test-request-123',items:[{itemId:'latte',quantity:1}]},ta);
+ const menu=await call('/menu');const price=menu.data.find(x=>x.id==='latte').price;
+ const request={requestId:'test-request-123',items:[{itemId:'latte',quantity:1}],payment:{method:'card',scenario:'success',expectedAmount:price}};
+ assert.equal((await call('/orders','POST',{...request,payment:undefined},ta)).status,422);
+ assert.equal((await call('/orders','POST',{...request,payment:{...request.payment,scenario:'failure'}},ta)).status,402);
+ assert.equal((await call('/orders','GET',undefined,ta)).data.length,0);
+ assert.equal((await call('/orders','POST',{...request,payment:{...request.payment,expectedAmount:1}},ta)).status,409);
+ const o=await call('/orders','POST',request,ta);
+ assert.equal(o.data.order.payment.status,'paid');assert.equal(o.data.order.payment.amount,price);
+ const replay=await call('/orders','POST',request,ta);assert.equal(replay.status,200);assert.equal(replay.data.order.payment.id,o.data.order.payment.id);
  assert.equal(o.status,201);
  assert.equal((await call('/orders/'+o.data.order.id,'GET',undefined,tb)).status,404);
  assert.equal((await call('/orders','GET',undefined,tb)).data.length,0);
  const admin=await call('/admin/login','POST',{email:'admin@example.test',password:'demo-admin-password'});
  assert.equal(admin.status,200);
  assert.equal((await call('/admin/customers','GET',undefined,admin.data.token)).data.length,2);
+ const refund=await call('/admin/orders/'+o.data.order.id,'DELETE',{reason:'QA refund'},admin.data.token);assert.equal(refund.status,200);assert.equal(refund.data.payment.status,'refunded');assert.equal(refund.data.payment.refundAmount,price);
+ assert.equal((await call('/admin/orders/'+o.data.order.id,'DELETE',{reason:'duplicate'},admin.data.token)).status,409);
+ assert.equal((await call('/orders/'+o.data.order.id,'GET',undefined,ta)).data.payment.status,'refunded');
  assert.equal((await call('/auth/logout','POST',undefined,ta)).status,200);
  assert.equal((await call('/orders','GET',undefined,ta)).status,401);
  }finally{await new Promise(r=>server.close(r));}

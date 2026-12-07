@@ -9,6 +9,7 @@ import { BottomNavigation } from '@/components/bottom-navigation';
 import { PrimaryButton } from '@/components/primary-button';
 import { QuantityStepper } from '@/components/quantity-stepper';
 import { money, palette } from '@/constants/design';
+import {paymentLabels,type PaymentMethod,type PaymentScenario} from '@/services/cart-api';
 import { useCart } from '@/context/cart-context';
 
 export default function CartScreen() {
@@ -16,6 +17,8 @@ export default function CartScreen() {
     loading, busy, error, retry } = useCart();
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [method,setMethod]=useState<PaymentMethod>('card');
+  const [scenario,setScenario]=useState<PaymentScenario>('success');
 
   return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
     <View style={styles.heading}>
@@ -27,7 +30,7 @@ export default function CartScreen() {
       </Pressable>}
     </View>
 
-    {error && <View style={styles.errorBanner}><Text accessibilityRole="alert" style={styles.errorText}>요청을 처리하지 못했어요. 다시 시도해 주세요.</Text>
+    {error && <View style={styles.errorBanner}><Text accessibilityRole="alert" style={styles.errorText}>{error}</Text>
       <Pressable accessibilityRole="button" disabled={busy || loading} onPress={() => void retry()}><Text style={styles.retry}>새로고침</Text></Pressable></View>}
 
     {loading ? <View style={styles.empty}><ActivityIndicator size="large" color={palette.primary} />
@@ -68,16 +71,22 @@ export default function CartScreen() {
             <View style={styles.receiptRow}><Text style={styles.totalLabel}>총 금액</Text>
               <Text style={styles.total}>{money(subtotal)}</Text></View>
           </View>
-          <Text style={styles.note}>픽업 주문입니다. 실제 결제는 진행되지 않아요.</Text>
+          <View style={styles.receipt}>
+            <Text style={styles.sectionTitle}>결제 수단 (모의)</Text>
+            {(['card','kakao','naver'] as const).map(value=><Pressable key={value} accessibilityRole="radio" accessibilityState={{checked:method===value,disabled:busy||submitting}} disabled={busy||submitting} onPress={()=>setMethod(value)} style={[styles.paymentOption,method===value&&styles.paymentSelected]}><Text style={styles.value}>{method===value?'●':'○'}  {paymentLabels[value]}</Text></Pressable>)}
+            <Text style={styles.sectionTitle}>결제 테스트</Text>
+            {(['success','failure'] as const).map(value=><Pressable key={value} accessibilityRole="radio" accessibilityState={{checked:scenario===value,disabled:busy||submitting}} disabled={busy||submitting} onPress={()=>setScenario(value)} style={[styles.paymentOption,scenario===value&&styles.paymentSelected]}><Text style={styles.value}>{scenario===value?'●':'○'}  {value==='success'?'결제 승인':'결제 거절 시뮬레이션'}</Text></Pressable>)}
+          </View>
+          <Text style={styles.note}>학습용 모의 결제입니다. 실제 돈이 결제되지 않으며 카드정보를 입력하지 않습니다.</Text>
         </ScrollView>
         <View style={styles.footer}>
-          <PrimaryButton label={submitting ? '주문 접수 중...' : '주문하기'}
-            disabled={busy || loading} secondaryLabel={money(subtotal)}
+          <PrimaryButton label={submitting ? '결제 처리 중...' : '모의 결제하기'}
+            disabled={busy || loading || submitting} secondaryLabel={money(subtotal)}
             onPress={() => { void (async () => {
               setSubmitting(true);
               setLastOrderId(null);
               try {
-                const order = await placeOrder();
+                const order = await placeOrder(method,scenario,subtotal);
                 if (order) { setLastOrderId(order.id); router.replace({ pathname: '/orders', params: { orderId: order.id } }); }
               } finally { setSubmitting(false); }
             })(); }} />
@@ -130,6 +139,7 @@ const styles = StyleSheet.create({
   totalLabel: { color: palette.text, fontSize: 15, fontWeight: '700' },
   total: { color: palette.primaryDark, fontSize: 19, fontWeight: '700' },
   note: { color: palette.subtext, fontSize: 10, lineHeight: 17, textAlign: 'center', marginTop: 23 },
+  paymentOption:{borderWidth:1,borderColor:palette.line,borderRadius:10,padding:14,marginBottom:10},paymentSelected:{borderColor:palette.primary,backgroundColor:palette.mint},
   footer: { backgroundColor: '#FFFFFF', paddingHorizontal: 23, paddingVertical: 12,
     borderTopWidth: 1, borderTopColor: palette.line },
 });

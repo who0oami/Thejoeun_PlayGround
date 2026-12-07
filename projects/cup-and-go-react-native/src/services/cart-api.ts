@@ -7,7 +7,12 @@ const CLIENT_KEY = '@cup-and-go/demo-client-id-v1';
 const PENDING_KEY = '@cup-and-go/pending-order-v1';
 
 export type OrderStatus = 'demo_placed' | 'preparing' | 'ready' | 'completed' | 'cancelled';
+export type PaymentMethod = 'card'|'kakao'|'naver';
+export type PaymentScenario = 'success'|'failure';
+export const paymentLabels:Record<PaymentMethod,string>={card:'신용·체크카드',kakao:'카카오페이',naver:'네이버페이'};
+export interface DemoPayment {id:string;method:PaymentMethod;status:'paid'|'refunded';amount:number;currency:'KRW';paidAt:string;mode:'simulation';refundId?:string;refundedAt?:string;refundAmount?:number;}
 export interface DemoOrder {
+  payment?:DemoPayment;
   id: string;
   lines: CartLine[];
   count: number;
@@ -50,7 +55,7 @@ export async function clearCheckoutRequestId(accountId = 'guest'): Promise<void>
   await AsyncStorage.removeItem(PENDING_KEY+':'+accountId);
 }
 
-export async function submitOrder(clientId: string, lines: CartLine[], requestId: string, token?:string): Promise<DemoOrder> {
+export async function submitOrder(clientId: string, lines: CartLine[], requestId: string, token?:string, payment?:{method:PaymentMethod;scenario:PaymentScenario;expectedAmount:number}): Promise<DemoOrder> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
@@ -59,6 +64,7 @@ export async function submitOrder(clientId: string, lines: CartLine[], requestId
       headers: { 'Content-Type': 'application/json', 'X-Demo-Client-Id': clientId, ...(token?{Authorization:'Bearer '+token}:{}) },
       body: JSON.stringify({
         requestId,
+        payment,
         items: lines.map(line => ({ itemId: line.item.id, quantity: line.quantity })),
       }),
       signal: controller.signal,

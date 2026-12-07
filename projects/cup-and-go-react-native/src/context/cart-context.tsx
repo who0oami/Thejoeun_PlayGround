@@ -2,7 +2,7 @@ import { createContext, type PropsWithChildren, useCallback, useContext, useEffe
 
 import { totalPrice, totalQuantity } from '@/domain/cart';
 import { clearCheckoutRequestId, getCheckoutRequestId, getOrCreateDemoId, submitOrder,
-  type DemoOrder } from '@/services/cart-api';
+  type DemoOrder, type PaymentMethod, type PaymentScenario } from '@/services/cart-api';
 import { addLocalCart, changeLocalQuantity, clearLocalCart, loadLocalCart,
   removeLocalItem } from '@/services/cart-storage';
 import type { CartLine, MenuItem } from '@/types/menu';
@@ -20,7 +20,7 @@ interface CartContextValue {
   changeQuantity: (id: string, quantity: number) => Promise<boolean>;
   remove: (id: string) => Promise<boolean>;
   clear: () => Promise<boolean>;
-  placeOrder: () => Promise<DemoOrder | null>;
+  placeOrder: (method:PaymentMethod,scenario:PaymentScenario,expectedAmount:number) => Promise<DemoOrder | null>;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -108,14 +108,14 @@ export function CartProvider({ children,accountId='guest',token='' }: PropsWithC
   const clear = useCallback(async () =>
     (await perform(()=>clearLocalCart(accountId), setLines)) !== null,
   [perform,accountId]);
-  const placeOrder = useCallback(async () => {
+  const placeOrder = useCallback(async (method:PaymentMethod,scenario:PaymentScenario,expectedAmount:number) => {
     const result = await perform(async () => {
       // Read SQLite immediately before checkout: the server recalculates prices.
       const latest = await loadLocalCart(accountId);
       if (!latest.length) throw new Error('장바구니가 비어 있어요.');
       const id = await getOrCreateDemoId();
       const requestId = await getCheckoutRequestId(latest,accountId);
-      const order = await submitOrder(id, latest, requestId,token);
+      const order = await submitOrder(id, latest, requestId,token,{method,scenario,expectedAmount});
       await clearLocalCart(accountId);
       // At this point the order has been created and the cart has been cleared.
       // A failed metadata cleanup must not incorrectly report checkout failure.

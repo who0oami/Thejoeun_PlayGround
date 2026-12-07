@@ -13,6 +13,7 @@ const defaultDbFile = new URL('../data/demo-orders.db', import.meta.url);
 const MAX_BODY_BYTES = 16_384;
 const MAX_QUANTITY = 20;
 const MAX_ITEMS = 30;
+const PAYMENT_METHODS = new Set(['card','kakao','naver']);
 
 class ApiError extends Error {
   constructor(status, message) {
@@ -164,6 +165,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         if (status === 'cancelled' && (!reason || reason.length > 200)) throw new ApiError(400,'취소 사유를 1~200자로 입력해 주세요.');
         const at = new Date().toISOString();
         const order = {...current,status,updatedAt:at,history:[...(current.history ?? [{status:'demo_placed',at:current.createdAt}]),{status,at,...(status==='cancelled'?{reason}:{})}],...(status==='cancelled'?{cancelReason:reason,cancelledAt:at}:{})};
+        if(status==='cancelled'&&current.payment?.status==='paid')order.payment={...current.payment,status:'refunded',refundId:randomUUID(),refundedAt:at,refundAmount:current.payment.amount};
         const result = db.prepare('UPDATE orders SET order_json = ? WHERE id = ? AND order_json = ?').run(JSON.stringify(order),current.id,row.order_json);
         if (result.changes !== 1) throw new ApiError(409,'주문이 변경됐어요. 다시 조회해 주세요.');
         return send(res,200,order);
@@ -199,7 +201,14 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
           return send(res, 200, { order: JSON.parse(existing.order_json), alreadyCreated: true });
         }
         const current = snapshot(items, menuById);
-        const order = { id: randomUUID(), ...current, createdAt: new Date().toISOString(), status: 'demo_placed' };
+        const paymentRequest=body.payment;
+        if(auth||paymentRequest!==undefined){
+          if(!paymentRequest||!PAYMENT_METHODS.has(paymentRequest.method)||!['success','failure'].includes(paymentRequest.scenario))throw new ApiError(422,'모의 결제 수단과 테스트 결과를 선택해 주세요.');
+          if(paymentRequest.scenario==='failure')throw new ApiError(402,'모의 결제가 거절됐어요. 장바구니는 유지됩니다.');
+          if(paymentRequest.expectedAmount!==current.subtotal)throw new ApiError(409,'상품 금액이 변경됐어요. 메뉴를 확인해 주세요.');
+        }
+        const createdAt=new Date().toISOString();
+        const order = { id: randomUUID(), ...current, createdAt, status: 'demo_placed', ...(paymentRequest?{payment:{id:randomUUID(),method:paymentRequest.method,status:'paid',amount:current.subtotal,currency:'KRW',paidAt:createdAt,mode:'simulation'}}:{}) };
         db.prepare('INSERT INTO orders (id, client_id, request_id, item_signature, order_json, created_at) VALUES (?, ?, ?, ?, ?, ?)')
           .run(order.id, id, body.requestId, signature, JSON.stringify(order), order.createdAt);
         return send(res, 201, { order, alreadyCreated: false });
