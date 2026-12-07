@@ -1,5 +1,6 @@
 // This is a local learning-only server, not an internet-exposed checkout backend.
 // Node.js 22.13+ includes node:sqlite (experimental in Node 22).
+import { createAuth } from './auth.mjs';
 import { createServer } from 'node:http';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -85,7 +86,7 @@ function snapshot(items, menuById) {
 }
 
 /** @param {{ databaseFile?: string | URL }} [options] */
-export function createMockApiServer({ databaseFile = defaultDbFile, adminToken = process.env.CUP_ADMIN_TOKEN ?? '' } = {}) {
+export function createMockApiServer({ databaseFile = defaultDbFile, adminToken = process.env.CUP_ADMIN_TOKEN ?? '', authKey = process.env.CUP_AUTH_KEY, adminEmail = process.env.CUP_ADMIN_EMAIL, adminPassword = process.env.CUP_ADMIN_PASSWORD } = {}) {
   const path = databaseFile === ':memory:' ? ':memory:' :
     databaseFile instanceof URL ? fileURLToPath(databaseFile) : databaseFile;
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
@@ -108,6 +109,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
       PRIMARY KEY (client_id, item_id)
     );
   `);
+  const auth = authKey ? createAuth(db,authKey,adminEmail,adminPassword) : null;
   const menu = JSON.parse(readFileSync(menuFile, 'utf8'));
   const menuById = new Map(menu.map(item => [item.id, item]));
   const selectCart = db.prepare('SELECT item_id AS itemId, quantity FROM server_cart_items WHERE client_id = ? ORDER BY item_id');
@@ -117,10 +119,15 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
     const url = new URL(req.url ?? '/', 'http://localhost');
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Demo-Client-Id');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Demo-Client-Id, Authorization');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
     try {
+      if (url.pathname.startsWith('/auth/') || ['/admin/login','/admin/customers'].includes(url.pathname)) {
+        if (!auth) throw new ApiError(503,'계정 인증이 설정되지 않았어요.');
+        res.setHeader('Cache-Control','no-store');
+        return send(res,200,await auth.handle(req,url.pathname,readBody));
+      }
       if (url.pathname === '/health' && req.method === 'GET') {
         return send(res, 200, { status: 'ok', storage: 'sqlite' });
       }
@@ -139,7 +146,8 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
       }
       if (url.pathname.startsWith('/admin/orders')) {
         const a = Buffer.from(String(req.headers.authorization ?? '')), b = Buffer.from('Bearer '+adminToken);
-        if (adminToken.length < 12 || a.length !== b.length || !timingSafeEqual(a,b)) throw new ApiError(401,'관리자 인증이 필요해요.');
+        if (auth) auth.session(req,'admin');
+        else if (adminToken.length < 12 || a.length !== b.length || !timingSafeEqual(a,b)) throw new ApiError(401,'관리자 인증이 필요해요.');
         res.setHeader('Cache-Control','no-store');
         if (req.method === 'GET' && url.pathname === '/admin/orders') return send(res,200,db.prepare('SELECT order_json FROM orders ORDER BY created_at DESC').all().map(r=>JSON.parse(r.order_json)));
         const match = /^\/admin\/orders\/([a-zA-Z0-9-]+)$/.exec(url.pathname);
@@ -159,7 +167,8 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         return send(res,200,order);
       }
       if (!/^\/(cart|orders)(\/|$)/.test(url.pathname)) throw new ApiError(404, 'API 경로를 찾을 수 없어요.');
-      const id = clientKey(req);
+      const id = auth ? 'acct_'+auth.session(req,'customer').id : clientKey(req);
+      if (!auth && id.startsWith('acct_')) throw new ApiError(403,'계정 주문은 인증이 필요해요.');
       if (url.searchParams.get('fail') === '1') throw new ApiError(503, 'Simulated failure');
       const itemPath = /^\/cart\/items\/([a-zA-Z0-9_-]+)$/.exec(url.pathname);
 
@@ -225,9 +234,9 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
       }
       throw new ApiError(405, '지원하지 않는 HTTP 메서드예요.');
     } catch (error) {
-      const status = error instanceof ApiError ? error.status : 500;
+      const status = error instanceof ApiError || (Number.isInteger(error?.status) && error.status >= 400 && error.status < 500) ? error.status : 500;
       if (status === 500) console.error('Cup & Go API error:', error);
-      return send(res, status, { message: error instanceof ApiError ? error.message : '서버 처리 중 문제가 발생했어요.' });
+      return send(res, status, { message: status !== 500 ? error.message : '서버 처리 중 문제가 발생했어요.' });
     }
   });
   server.on('close', () => db.close());
