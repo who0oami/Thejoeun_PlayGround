@@ -115,6 +115,8 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
   if (!auth && db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").get()) { db.close(); throw Error('CUP_AUTH_KEY required for account database'); }
   const signer=auth?createReceiptSigner(db,authKey):null;
   const present=order=>signer?signer.inspect(order):order;
+  // Customer responses keep verification results but omit technical signature metadata.
+  const presentCustomer=order=>{const result=present(order);if(!result.payment)return result;const payment={...result.payment};delete payment.receipt;delete payment.refundReceipt;return {...result,payment};};
   const menu = JSON.parse(readFileSync(menuFile, 'utf8'));
   const menuById = new Map(menu.map(item => [item.id, item]));
   const selectCart = db.prepare('SELECT item_id AS itemId, quantity FROM server_cart_items WHERE client_id = ? ORDER BY item_id');
@@ -184,14 +186,14 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
 
       if (req.method === 'GET' && url.pathname === '/orders') {
         const rows = db.prepare('SELECT order_json FROM orders WHERE client_id = ? ORDER BY created_at DESC').all(id);
-        return send(res, 200, rows.map(row => present(JSON.parse(row.order_json))));
+        return send(res, 200, rows.map(row => presentCustomer(JSON.parse(row.order_json))));
       }
       const detail = /^\/orders\/([a-zA-Z0-9-]+)$/.exec(url.pathname);
       if (detail) {
         if (req.method !== 'GET') throw new ApiError(403,'주문 변경 및 취소는 매장에서만 가능해요.');
         const row = db.prepare('SELECT order_json FROM orders WHERE id = ? AND client_id = ?').get(detail[1],id);
         if (!row) throw new ApiError(404,'주문을 찾을 수 없어요.');
-        return send(res,200,present(JSON.parse(row.order_json)));
+        return send(res,200,presentCustomer(JSON.parse(row.order_json)));
       }
       if (req.method === 'POST' && url.pathname === '/orders') {
         const body = await readBody(req);
@@ -204,7 +206,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
           .get(id, body.requestId);
         if (existing) {
           if (existing.item_signature !== signature) throw new ApiError(409, '같은 요청 ID로 다른 주문을 등록할 수 없어요.');
-          return send(res, 200, { order: present(JSON.parse(existing.order_json)), alreadyCreated: true });
+          return send(res, 200, { order: presentCustomer(JSON.parse(existing.order_json)), alreadyCreated: true });
         }
         const current = snapshot(items, menuById);
         const paymentRequest=body.payment;
@@ -218,7 +220,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         if(signer&&order.payment)order.payment.receipt=signer.issue(order,'payment');
         db.prepare('INSERT INTO orders (id, client_id, request_id, item_signature, order_json, created_at) VALUES (?, ?, ?, ?, ?, ?)')
           .run(order.id, id, body.requestId, signature, JSON.stringify(order), order.createdAt);
-        return send(res, 201, { order:present(order), alreadyCreated: false });
+        return send(res, 201, { order:presentCustomer(order), alreadyCreated: false });
       }
 
       // Optional CRUD practice routes. The mobile cart is LOCAL SQLite and does not
