@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 18, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   featured: { width: 124, gap: 8 },
   copy: { flex: 1, minWidth: 0, gap: 5 },
-  badge: { color: palette.primary, fontWeight: '600', fontSize: 11 },
+  badge: { color: '#634512', backgroundColor: palette.butter, alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8, overflow: 'hidden', fontWeight: '600', fontSize: 11 },
   name: { color: palette.text, fontSize: 16, lineHeight: 22, fontWeight: '600', letterSpacing: -.25 },
   description: { color: palette.subtext, fontSize: 13, lineHeight: 19 },
   price: { color: palette.text, fontSize: 15, fontWeight: '700', marginTop: 2 },

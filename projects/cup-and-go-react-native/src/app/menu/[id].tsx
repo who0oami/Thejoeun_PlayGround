@@ -19,7 +19,7 @@ export default function MenuDetailScreen() {
   const [quantity, setQuantity] = useState(1);
   const item = items.find((entry) => entry.id === id);
 
-  const goBack = () => router.canGoBack() ? router.back() : router.replace('/');
+  const goBack = () => router.canGoBack() ? router.back() : router.replace('/catalog');
 
   return <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
     <View style={styles.topRow}>
@@ -35,9 +35,10 @@ export default function MenuDetailScreen() {
       : <>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.visual}>
-            <ProductVisual item={item} size={268} />
+            <ProductVisual item={item} size={300} wide />
           </View>
           <View style={styles.section}>
+            {item.badge && <Text style={styles.productBadge}>{item.badge === 'BEST' ? '인기' : item.badge === 'POPULAR' ? '추천' : '신메뉴'}</Text>}
             <Text style={styles.title}>{item.name}</Text>
             <Text style={styles.english}>{item.englishName}</Text>
             <Text style={styles.price}>{money(item.price)}</Text>
@@ -77,9 +78,9 @@ const styles = StyleSheet.create({
   muted: { color: palette.subtext, fontSize: 13, textAlign: 'center', lineHeight: 20 },
   errorEmoji: { fontSize: 44 },
   retry: { backgroundColor: palette.mint, paddingVertical: 13, paddingHorizontal: 23, borderRadius: 14 },
-  retryText: { color: palette.primaryDark, fontWeight: '800' },
+  retryText: { color: palette.primaryDark, fontWeight: '600' },
   content: { paddingHorizontal: 23, paddingBottom: 25, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  visual: { height: 284, backgroundColor: '#F5F4F0', borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginTop: 12 },
+  visual: { height: 300, backgroundColor: '#F5F4F0', borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginTop: 12 },
   visualCircle: { position: 'absolute', width: 220, height: 220, borderRadius: 110,
     backgroundColor: '#FFFFFF', opacity: 0.28 },
   badge: { position: 'absolute', top: 20, left: 20, backgroundColor: '#FFFFFF',
@@ -87,11 +88,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13, paddingVertical: 8, overflow: 'hidden', borderRadius: 11 },
   emoji: { fontSize: 124 },
   section: { paddingTop: 18 },
+  productBadge: { alignSelf:'flex-start', backgroundColor:palette.butter, color:'#49381A', paddingHorizontal:9, paddingVertical:4, borderRadius:10, overflow:'hidden', fontSize:11, fontWeight:'700', marginBottom:9 },
   eyebrow: { color: palette.accent, fontSize: 10, fontWeight: '800', letterSpacing: 1.3 },
   title: { color: palette.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.4, marginTop: 0 },
   price: { color: palette.text, fontSize: 20, fontWeight: '700', marginTop: 14 },
   english: { color: palette.subtext, fontSize: 14, marginTop: 5 },
-  description: { color: '#626C64', fontSize: 14, lineHeight: 24, marginTop: 14 },
+  description: { color: '#686460', fontSize: 14, lineHeight: 24, marginTop: 14 },
   divider: { height: 1, backgroundColor: palette.line, marginVertical: 25 },
   choiceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   choiceTitle: { color: palette.text, fontSize: 15, fontWeight: '800' },
@@ -100,7 +102,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.mint, alignItems: 'flex-start' },
   tipIcon: { color: palette.primary, fontSize: 23 },
   tipTitle: { color: palette.primaryDark, fontSize: 13, fontWeight: '700' },
-  tipCopy: { color: '#66816D', fontSize: 13, marginTop: 5, lineHeight: 18 },
+  tipCopy: { color: '#686460', fontSize: 13, marginTop: 5, lineHeight: 18 },
   apiError: { color: '#B23A3A', paddingVertical: 8, fontSize: 12 },
   footer: { paddingHorizontal: 23, paddingTop: 13, paddingBottom: 10, backgroundColor: '#FFFFFF',
     borderTopColor: palette.line, borderTopWidth: 1 },

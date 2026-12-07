@@ -12,7 +12,7 @@ export function PrimaryButton({ label, onPress, disabled, secondaryLabel }: Prop
 }
 
 const styles = StyleSheet.create({
-  button: { backgroundColor: palette.primary, borderRadius: 10, minHeight: 54,
+  button: { backgroundColor: palette.primary, borderRadius: 18, minHeight: 56,
     paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   centered: { justifyContent: 'center' },
   disabled: { opacity: 0.45 }, pressed: { opacity: 0.84 },

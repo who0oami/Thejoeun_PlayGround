@@ -1,14 +1,15 @@
 export const palette = {
   background: '#FFFFFF',
   card: '#FFFFFF',
-  text: '#202420',
-  subtext: '#666D68',
-  primary: '#183F32',
-  primaryDark: '#183F32',
-  accent: '#183F32',
-  line: '#E2E5DF',
-  mint: '#E5EFE6',
-  muted: '#F5F5F3',
+  text: '#191919',
+  subtext: '#686460',
+  primary: '#D93E24',
+  primaryDark: '#D93E24',
+  accent: '#D93E24',
+  line: '#EAE8E6',
+  mint: '#FFF1CE',
+  muted: '#F5F4F2',
+  butter: '#FFE5A3',
   error: '#B94C43',
 };
 

@@ -5,7 +5,8 @@ import { useCart } from '@/context/cart-context';
 import { UiIcon, type IconName } from './ui-icon';
 
 const tabs = [
-  { path: '/', label: '메뉴', icon: 'menu' },
+  { path: '/', label: '홈', icon: 'home' },
+  { path: '/catalog', label: '메뉴', icon: 'cup' },
   { path: '/cart', label: '장바구니', icon: 'bag' },
   { path: '/orders', label: '주문 내역', icon: 'receipt' },
 ] as const;

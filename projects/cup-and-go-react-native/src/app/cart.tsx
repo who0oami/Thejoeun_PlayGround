@@ -37,13 +37,13 @@ export default function CartScreen() {
       <Text style={styles.emptyTitle}>{lastOrderId && !error ? '주문이 접수되었어요!' : '아직 담긴 메뉴가 없어요'}</Text>
       <Text style={styles.emptySubtitle}>{lastOrderId && !error ? `주문번호 ${lastOrderId.slice(0, 8)} · 실제 결제는 없습니다.`
         : '메뉴를 선택해 장바구니에 담아 주세요.'}</Text>
-      <Pressable accessibilityRole="button" onPress={() => { setLastOrderId(null); router.replace('/'); }} style={styles.goMenu}>
+      <Pressable accessibilityRole="button" onPress={() => { setLastOrderId(null); router.replace('/catalog'); }} style={styles.goMenu}>
         <Text style={styles.goMenuText}>메뉴 보기</Text>
       </Pressable>
     </View>
       : <>
         <ScrollView style={styles.body} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Text style={styles.sectionTitle}>담은 메뉴</Text>
+          <View style={styles.pickupInfo}><UiIcon name="cup" color={palette.primary}/><View style={{flex:1}}><Text style={styles.pickupTitle}>매장 픽업 주문</Text><Text style={styles.pickupCopy}>컵앤고 강남점 · 학습용 주문</Text></View></View>
           {lines.map((line) => <View key={line.item.id} style={styles.line}>
             <View style={styles.image}>
               <ProductVisual item={line.item} size={76} />
@@ -102,15 +102,16 @@ const styles = StyleSheet.create({
   empty: { flex: 1, paddingHorizontal: 26, justifyContent: 'center', alignItems: 'center' },
   emptyCircle: { width: 84, height: 84, borderRadius: 42, backgroundColor: palette.mint,
     alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
-  emptyEmoji: { fontSize: 61 }, emptyTitle: { color: palette.text, fontSize: 20, fontWeight: '900' },
+  emptyEmoji: { fontSize: 61 }, emptyTitle: { color: palette.text, fontSize: 20, fontWeight: '700' },
   emptySubtitle: { color: palette.subtext, fontSize: 13, marginTop: 10, textAlign: 'center', lineHeight: 20 },
   goMenu: { marginTop: 27, backgroundColor: palette.primary, paddingVertical: 15, paddingHorizontal: 22, borderRadius: 15 },
   goMenuText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
   body: { flex: 1, minHeight: 0 },
   content: { paddingHorizontal: 24, paddingBottom: 22, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  sectionTitle: { color: palette.text, fontSize: 16, fontWeight: '900', marginBottom: 19 },
-  line: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, flexDirection: 'row',
-    marginBottom: 13, borderWidth: 1, borderColor: palette.line },
+  sectionTitle: { color: palette.text, fontSize: 16, fontWeight: '700', marginBottom: 19 },
+  pickupInfo: { flexDirection:'row', alignItems:'center', gap:12, padding:14, backgroundColor:palette.mint, borderRadius:10, marginBottom:12 },
+  pickupTitle: {fontSize:14,fontWeight:'700',color:palette.text}, pickupCopy:{fontSize:12,color:palette.subtext,marginTop:4},
+  line: { backgroundColor: '#FFFFFF', paddingVertical: 18, flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.line },
   image: { width: 76, height: 82, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 48 },
   lineDetails: { flex: 1, paddingLeft: 15, paddingTop: 4, justifyContent: 'space-between' },
@@ -120,15 +121,14 @@ const styles = StyleSheet.create({
   delete: { color: palette.subtext, fontSize: 14, paddingHorizontal: 5 },
   lineBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   itemPrice: { color: palette.text, fontWeight: '600', fontSize: 14 },
-  receipt: { marginTop: 21, backgroundColor: '#FFFFFF', padding: 22, borderRadius: 12,
-    borderWidth: 1, borderColor: palette.line },
+  receipt: { marginTop: 21, backgroundColor: '#FFFFFF', paddingVertical: 12 },
   receiptRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
   muted: { color: palette.subtext, fontSize: 13 },
   value: { fontSize: 13, fontWeight: '700', color: palette.text },
   free: { color: palette.primary, fontSize: 13, fontWeight: '600' },
   divider: { height: 1, backgroundColor: palette.line, marginTop: 21, marginBottom: 4 },
-  totalLabel: { color: palette.text, fontSize: 15, fontWeight: '900' },
-  total: { color: palette.primaryDark, fontSize: 19, fontWeight: '900' },
+  totalLabel: { color: palette.text, fontSize: 15, fontWeight: '700' },
+  total: { color: palette.primaryDark, fontSize: 19, fontWeight: '700' },
   note: { color: palette.subtext, fontSize: 10, lineHeight: 17, textAlign: 'center', marginTop: 23 },
   footer: { backgroundColor: '#FFFFFF', paddingHorizontal: 23, paddingVertical: 12,
     borderTopWidth: 1, borderTopColor: palette.line },
