@@ -86,7 +86,7 @@ function snapshot(items, menuById) {
 }
 
 /** @param {{ databaseFile?: string | URL }} [options] */
-export function createMockApiServer({ databaseFile = defaultDbFile, adminToken = process.env.CUP_ADMIN_TOKEN ?? '', authKey = process.env.CUP_AUTH_KEY, adminEmail = process.env.CUP_ADMIN_EMAIL, adminPassword = process.env.CUP_ADMIN_PASSWORD } = {}) {
+export function createMockApiServer({ databaseFile = defaultDbFile, adminToken = process.env.CUP_ADMIN_TOKEN ?? '', authKey = process.env.CUP_AUTH_KEY, adminEmail = process.env.CUP_ADMIN_EMAIL, adminPassword = process.env.CUP_ADMIN_PASSWORD, emailDelivery } = {}) {
   const path = databaseFile === ':memory:' ? ':memory:' :
     databaseFile instanceof URL ? fileURLToPath(databaseFile) : databaseFile;
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
@@ -109,7 +109,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
       PRIMARY KEY (client_id, item_id)
     );
   `);
-  const auth = authKey ? createAuth(db,authKey,adminEmail,adminPassword) : null;
+  const auth = authKey ? createAuth(db,authKey,adminEmail,adminPassword,emailDelivery) : null;
   if (!auth && db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").get()) { db.close(); throw Error('CUP_AUTH_KEY required for account database'); }
   const menu = JSON.parse(readFileSync(menuFile, 'utf8'));
   const menuById = new Map(menu.map(item => [item.id, item]));

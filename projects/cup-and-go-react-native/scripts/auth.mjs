@@ -1,10 +1,11 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';
+import {createCodes,createEmailDelivery} from './email-codes.mjs';
 import { promisify } from 'node:util';
 const derive=promisify(scrypt);
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const normalize=value=>typeof value==='string'?value.trim().toLowerCase():'';
-export function createAuth(db, keyHex, adminEmail, adminPassword) {
+export function createAuth(db, keyHex, adminEmail, adminPassword, deliver = createEmailDelivery()) {
   if (!/^[a-f0-9]{64}$/i.test(keyHex??'')) throw Error('CUP_AUTH_KEY must be 64 hex characters');
   const key=Buffer.from(keyHex,'hex');
   const lookupKey=createHmac('sha256',key).update('cup-go-email-index-v1').digest();
@@ -24,6 +25,7 @@ export function createAuth(db, keyHex, adminEmail, adminPassword) {
   }
   db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email_index TEXT UNIQUE NOT NULL,email_enc TEXT NOT NULL,name_enc TEXT NOT NULL,salt TEXT NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('customer','admin')),created_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),expires INTEGER NOT NULL);`);
+  const codes=createCodes(db,createHmac('sha256',key).update('cup-go-email-code-v1').digest(),deliver);
   const publicUser=u=>({id:u.id,email:decrypt(u.email_enc,u.id,'email'),name:decrypt(u.name_enc,u.id,'name'),role:u.role,createdAt:u.created_at});
   async function hash(password,salt){return Buffer.from(await derive(password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024}));}
   function validate(email,password,name) {
@@ -33,6 +35,10 @@ export function createAuth(db, keyHex, adminEmail, adminPassword) {
     const email=normalize(body.email),name=typeof body.name==='string'?body.name.trim():'',password=body.password;
     validate(email,password,name);
     if(role==='customer' && (typeof body.passwordConfirmation!=='string'||body.passwordConfirmation!==password))throw fail(400,'비밀번호 확인이 일치하지 않아요.');
+    if(role==='customer'){
+      if(db.prepare('SELECT id FROM users WHERE email_index=?').get(index(email)))throw fail(409,'이미 등록된 이메일입니다.');
+      codes.consume(index(email),'signup',body.code);
+    }
     const id=randomUUID(),salt=randomBytes(16),h=await hash(password,salt);
     try{db.prepare('INSERT INTO users VALUES (?,?,?,?,?,?,?,?)').run(id,index(email),encrypt(email,id,'email'),encrypt(name,id,'name'),salt.toString('hex'),h.toString('hex'),role,new Date().toISOString());}
     catch(e){if(String(e.message).includes('UNIQUE'))throw fail(409,'이미 등록된 이메일입니다.');throw e;}
@@ -56,6 +62,24 @@ export function createAuth(db, keyHex, adminEmail, adminPassword) {
   }
   async function handle(req,path,readBody){
     await ready;
+    if(path==='/auth/email-code'&&req.method==='POST')return limited(req,async()=>{
+      const b=await readBody(req),email=normalize(b.email),purpose=b.purpose;
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!['signup','reset'].includes(purpose))throw fail(400,'이메일과 인증 목적을 확인해 주세요.');
+      const user=db.prepare('SELECT role FROM users WHERE email_index=?').get(index(email));
+      if(purpose==='signup'&&user)throw fail(409,'이미 등록된 이메일입니다.');
+      return codes.issue(index(email),email,purpose,purpose==='signup'||user?.role==='customer');
+    });
+    if(path==='/auth/reset-password'&&req.method==='POST')return limited(req,async()=>{
+      const b=await readBody(req),email=normalize(b.email);
+      validate(email,b.password,'reset');
+      if(b.password!==b.passwordConfirmation)throw fail(400,'비밀번호 확인이 일치하지 않아요.');
+      const row=db.prepare("SELECT id FROM users WHERE email_index=? AND role='customer'").get(index(email));
+      codes.consume(index(email),'reset',b.code,!!row);
+      const salt=randomBytes(16),h=await hash(b.password,salt);
+      db.exec('BEGIN IMMEDIATE');
+      try{db.prepare('UPDATE users SET salt=?,password_hash=? WHERE id=?').run(salt.toString('hex'),h.toString('hex'),row.id);db.prepare('DELETE FROM sessions WHERE user_id=?').run(row.id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+      return {ok:true};
+    });
     if(path==='/auth/register'&&req.method==='POST')return limited(req,async()=>({user:await register(await readBody(req))}));
     if(['/auth/login','/admin/login'].includes(path)&&req.method==='POST')return limited(req,async()=>{
       const b=await readBody(req),email=normalize(b.email),password=b.password;
