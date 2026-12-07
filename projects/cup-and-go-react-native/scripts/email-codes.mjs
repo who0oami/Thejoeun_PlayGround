@@ -1,4 +1,4 @@
-import {randomInt,createHmac,timingSafeEqual} from 'node:crypto';
+import {randomInt,randomBytes,createHmac,timingSafeEqual} from 'node:crypto';
 // Explicit local test delivery or HTTPS transactional email API. Never return codes to clients.
 export function createEmailDelivery(){
  if(process.env.CUP_EMAIL_MODE==='console'){
@@ -14,6 +14,8 @@ export function createEmailDelivery(){
 }
 export function createCodes(db,key,deliver){
  db.exec('CREATE TABLE IF NOT EXISTS email_codes(email_index TEXT NOT NULL,purpose TEXT NOT NULL,mac TEXT NOT NULL,expires INTEGER NOT NULL,sent INTEGER NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(email_index,purpose));');
+ db.exec('CREATE TABLE IF NOT EXISTS email_proofs(email_index TEXT NOT NULL,purpose TEXT NOT NULL,mac TEXT NOT NULL,expires INTEGER NOT NULL,PRIMARY KEY(email_index,purpose));');
+ const clearProof=db.prepare('DELETE FROM email_proofs WHERE email_index=? AND purpose=?');
  const mac=(id,purpose,code)=>createHmac('sha256',key).update(JSON.stringify([id,purpose,code])).digest('hex');
  const find=db.prepare('SELECT * FROM email_codes WHERE email_index=? AND purpose=?');
  const remove=db.prepare('DELETE FROM email_codes WHERE email_index=? AND purpose=?');
@@ -22,6 +24,8 @@ export function createCodes(db,key,deliver){
   const now=Date.now(),old=find.get(id,purpose);
   if(old&&now-old.sent<60000)throw fail(429,'60초 후 다시 요청해 주세요.');
   db.prepare('DELETE FROM email_codes WHERE expires<=?').run(now);
+  db.prepare('DELETE FROM email_proofs WHERE expires<=?').run(now);
+  clearProof.run(id,purpose);
   const code=String(randomInt(0,1000000)).padStart(6,'0'),signature=mac(id,purpose,code);
   db.prepare('INSERT OR REPLACE INTO email_codes VALUES (?,?,?,?,?,0)').run(id,purpose,signature,now+600000,now);
   // An ineligible reset uses the same response and a decoy challenge; it never sends email.
@@ -35,5 +39,19 @@ export function createCodes(db,key,deliver){
   if(!valid||!eligible){db.prepare('UPDATE email_codes SET attempts=attempts+1 WHERE email_index=? AND purpose=?').run(id,purpose);throw fail(400,'인증번호가 올바르지 않아요.');}
   remove.run(id,purpose);
  }
- return {issue,consume};
+ function verify(id,purpose,code,eligible){
+  const row=find.get(id,purpose);
+  consume(id,purpose,code,eligible);
+  // Keep the resend cooldown even after successful verification.
+  db.prepare('INSERT INTO email_codes VALUES (?,?,?,?,?,5)').run(id,purpose,row.mac,row.expires,row.sent);
+  const proof=randomBytes(32).toString('hex');
+  db.prepare('INSERT OR REPLACE INTO email_proofs VALUES (?,?,?,?)').run(id,purpose,mac(id,purpose,proof),row.expires);
+  return {proof,expires:row.expires};
+ }
+ function consumeProof(id,purpose,proof){
+  const row=db.prepare('SELECT * FROM email_proofs WHERE email_index=? AND purpose=?').get(id,purpose);
+  if(!row||row.expires<=Date.now()||typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof)||!timingSafeEqual(Buffer.from(row.mac,'hex'),Buffer.from(mac(id,purpose,proof),'hex')))throw fail(400,'이메일 인증을 다시 완료해 주세요.');
+  clearProof.run(id,purpose);
+ }
+ return {issue,verify,consumeProof};
 }

@@ -13,7 +13,7 @@ test('account authentication, roles, order isolation and logout',async()=>{
  assert.equal((await call('/auth/register','POST',{...a,passwordConfirmation:'mismatch-password'})).status,400);
  assert.equal((await call('/auth/register','POST',{...a,passwordConfirmation:undefined})).status,400);
  assert.equal((await call('/auth/register','POST',a)).status,400);
- for(const u of [a,b]){assert.equal((await call('/auth/email-code','POST',{email:u.email,purpose:'signup'})).status,200);assert.equal((await call('/auth/register','POST',{...u,code:delivered.get(u.email+':signup')})).status,200);}
+ for(const u of [a,b]){assert.equal((await call('/auth/email-code','POST',{email:u.email,purpose:'signup'})).status,200);const verified=await call('/auth/verify-email-code','POST',{email:u.email,purpose:'signup',code:delivered.get(u.email+':signup')});assert.equal(verified.status,200);assert.equal((await call('/auth/register','POST',{...u,code:verified.data.proof})).status,200);}
  const ta=(await call('/auth/login','POST',a)).data.token,tb=(await call('/auth/login','POST',b)).data.token;
  assert.ok(ta&&tb);
  assert.equal((await call('/orders')).status,401);
