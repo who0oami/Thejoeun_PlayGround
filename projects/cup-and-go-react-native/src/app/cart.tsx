@@ -13,6 +13,7 @@ export default function CartScreen() {
   const { lines, count, subtotal, changeQuantity, remove, clear, placeOrder,
     loading, busy, error, retry } = useCart();
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
     <View style={styles.heading}>
@@ -25,14 +26,14 @@ export default function CartScreen() {
     </View>
 
     {error && <View style={styles.errorBanner}><Text accessibilityRole="alert" style={styles.errorText}>{error}</Text>
-      <Pressable accessibilityRole="button" onPress={() => void retry()}><Text style={styles.retry}>새로고침</Text></Pressable></View>}
+      <Pressable accessibilityRole="button" disabled={busy || loading} onPress={() => void retry()}><Text style={styles.retry}>새로고침</Text></Pressable></View>}
 
     {loading ? <View style={styles.empty}><ActivityIndicator size="large" color={palette.primary} />
       <Text style={styles.emptySubtitle}>기기에 저장된 장바구니를 불러오는 중...</Text></View>
       : lines.length === 0 ? <View style={styles.empty}>
-      <View style={styles.emptyCircle}><Text style={styles.emptyEmoji}>{lastOrderId ? '🎉' : '🛍️'}</Text></View>
-      <Text style={styles.emptyTitle}>{lastOrderId ? '데모 주문이 저장됐어요!' : '아직 담긴 메뉴가 없어요'}</Text>
-      <Text style={styles.emptySubtitle}>{lastOrderId ? `서버에 주문 ${lastOrderId.slice(0, 8)}번을 등록했어요. 실제 결제는 없습니다.`
+      <View style={styles.emptyCircle}><Text style={styles.emptyEmoji}>{lastOrderId && !error ? '🎉' : '🛍️'}</Text></View>
+      <Text style={styles.emptyTitle}>{lastOrderId && !error ? '데모 주문이 저장됐어요!' : '아직 담긴 메뉴가 없어요'}</Text>
+      <Text style={styles.emptySubtitle}>{lastOrderId && !error ? `서버에 주문 ${lastOrderId.slice(0, 8)}번을 등록했어요. 실제 결제는 없습니다.`
         : '오늘의 커피를 골라 장바구니에 담아보세요.'}</Text>
       <Pressable accessibilityRole="button" onPress={() => { setLastOrderId(null); router.replace('/'); }} style={styles.goMenu}>
         <Text style={styles.goMenuText}>메뉴 보러 가기  →</Text>
@@ -68,11 +69,15 @@ export default function CartScreen() {
           <Text style={styles.note}>장바구니는 이 기기의 SQLite에 저장돼 오프라인에서도 유지됩니다. 주문 등록 시 서버로 전송되며 실제 결제는 없습니다.</Text>
         </ScrollView>
         <View style={styles.footer}>
-          <PrimaryButton label={busy ? '주문 저장 중...' : '데모 주문 등록 (POST)  →'}
+          <PrimaryButton label={submitting ? '주문 저장 중...' : '데모 주문 등록 (POST)  →'}
             disabled={busy || loading} secondaryLabel={money(subtotal)}
             onPress={() => { void (async () => {
-              const order = await placeOrder();
-              if (order) setLastOrderId(order.id);
+              setSubmitting(true);
+              setLastOrderId(null);
+              try {
+                const order = await placeOrder();
+                if (order) setLastOrderId(order.id);
+              } finally { setSubmitting(false); }
             })(); }} />
         </View>
       </>}
