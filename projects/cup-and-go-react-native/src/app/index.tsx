@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { UiIcon } from '@/components/ui-icon';
 import { BottomNavigation } from '@/components/bottom-navigation';
 import { ScreenStatus } from '@/components/screen-status';
 import { filterMenu } from '@/domain/menu-filter';
@@ -30,35 +31,25 @@ export default function MenuScreen() {
       <View style={styles.topRow}>
         <View>
           <Text style={styles.brand}>cup<Text style={styles.brandAnd}>&</Text>go<Text style={styles.brandDot}>.</Text></Text>
-          <Text style={styles.location}>⌁  서울 강남구  ·  픽업 주문</Text>
+          <Text style={styles.location}>서울 강남구 · 픽업 주문</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="장바구니 열기" onPress={() => router.push('/cart')}
           style={styles.bag}>
-          <Text style={styles.bagIcon}>▢</Text>
+          <UiIcon name="bag" />
           {count > 0 && <View style={styles.bagBadge}><Text style={styles.bagCount}>{count}</Text></View>}
         </Pressable>
       </View>
 
-      <View style={styles.hero}>
-        <View style={styles.heroText}>
-          <Text style={styles.eyebrow}>YOUR DAILY COFFEE MOMENT</Text>
-          <Text style={styles.heroTitle}>기다림 없이,{"\n"}커피는 여유롭게.</Text>
-          <Text style={styles.heroSub}>한 잔의 행복을 미리 준비해둘게요.</Text>
-        </View>
-        <View style={styles.heroCircle}><Text style={styles.heroEmoji}>☕</Text></View>
-        <View style={styles.heroLine} />
-      </View>
-
       <View style={styles.sectionIntro}>
-        <View><Text style={styles.sectionEyebrow}>FIND YOUR FAVORITE</Text>
-          <Text style={styles.sectionTitle}>오늘은 무엇을 마실까요?</Text></View>
-        <Text style={styles.sectionDecoration}>✳</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>메뉴</Text>
+        <Text style={styles.sectionSubtitle}>원하는 메뉴를 골라 주문하세요.</Text>
       </View>
       <View style={styles.searchBox}>
-        <Text style={styles.searchIcon}>⌕</Text>
-        <TextInput value={search} onChangeText={setSearch} placeholder="메뉴를 검색해 보세요"
-          placeholderTextColor="#A7B0A8" returnKeyType="search" style={styles.searchInput}
+        <UiIcon name="search" size={20} color={palette.subtext} />
+        <TextInput value={search} onChangeText={setSearch} placeholder="메뉴명 검색"
+          placeholderTextColor={palette.subtext} returnKeyType="search" style={styles.searchInput}
           accessibilityLabel="메뉴 검색" />
+        {!!search && <Pressable accessibilityRole="button" accessibilityLabel="검색어 지우기" onPress={() => setSearch('')} hitSlop={10}><UiIcon name="close" size={18} color={palette.subtext} /></Pressable>}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {categories.map((option) => <Pressable key={option.value} accessibilityRole="button"
@@ -85,39 +76,27 @@ const styles = StyleSheet.create({
   body: { flex: 1, minHeight: 0 },
   content: { paddingHorizontal: 23, paddingTop: 18, paddingBottom: 20, maxWidth: 560,
     width: '100%', alignSelf: 'center' },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },
-  brand: { color: palette.primaryDark, fontSize: 30, fontWeight: '900', letterSpacing: -2 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 32 },
+  brand: { color: palette.primaryDark, fontSize: 25, fontWeight: '700', letterSpacing: -1.2 },
   brandAnd: { color: palette.accent }, brandDot: { color: palette.accent },
-  location: { color: palette.subtext, fontSize: 11, fontWeight: '600', marginTop: 1 },
-  bag: { width: 45, height: 45, borderRadius: 17, backgroundColor: '#FFFFFF',
+  location: { color: palette.subtext, fontSize: 12, fontWeight: '400', marginTop: 4 },
+  bag: { width: 45, height: 45, borderRadius: 12, backgroundColor: '#FFFFFF',
     alignItems: 'center', justifyContent: 'center', borderColor: palette.line, borderWidth: 1 },
   bagIcon: { fontSize: 26, color: palette.primaryDark },
   bagBadge: { position: 'absolute', top: -5, right: -4, height: 18, minWidth: 18,
     borderRadius: 9, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
   bagCount: { fontSize: 10, color: '#FFFFFF', fontWeight: '900' },
-  hero: { minHeight: 193, backgroundColor: palette.primaryDark, borderRadius: 25, overflow: 'hidden',
-    padding: 23, marginBottom: 33, flexDirection: 'row', alignItems: 'center' },
-  heroText: { flex: 1, zIndex: 1 },
-  eyebrow: { color: '#BFD2C6', letterSpacing: 1.3, fontSize: 8, fontWeight: '800', marginBottom: 15 },
-  heroTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', lineHeight: 31, letterSpacing: -0.8 },
-  heroSub: { color: '#D6E2D9', fontSize: 10, marginTop: 12 },
-  heroCircle: { backgroundColor: '#5D8069', width: 107, height: 107, borderRadius: 54,
-    justifyContent: 'center', alignItems: 'center', marginRight: -6 },
-  heroEmoji: { fontSize: 69 },
-  heroLine: { position: 'absolute', bottom: -30, right: -42, width: 175, height: 175,
-    borderRadius: 90, borderWidth: 1, borderColor: '#72907D' },
-  sectionIntro: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 19 },
-  sectionEyebrow: { fontSize: 9, color: palette.accent, fontWeight: '800', letterSpacing: 1.2 },
-  sectionTitle: { color: palette.text, fontSize: 21, fontWeight: '900', marginTop: 6, letterSpacing: -0.6 },
-  sectionDecoration: { fontSize: 27, color: palette.primary },
-  searchBox: { flexDirection: 'row', alignItems: 'center', height: 50, borderRadius: 15,
+  sectionIntro: { marginBottom: 20, gap: 6 },
+  sectionTitle: { color: palette.text, fontSize: 28, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5 },
+  sectionSubtitle: { color: palette.subtext, fontSize: 14, lineHeight: 21 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', height: 52, borderRadius: 12, gap: 10,
     backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: palette.line, marginBottom: 15, paddingHorizontal: 16 },
   searchIcon: { fontSize: 25, color: palette.primary, marginRight: 10 },
-  searchInput: { flex: 1, height: '100%', fontSize: 13, color: palette.text },
+  searchInput: { flex: 1, height: '100%', fontSize: 15, color: palette.text },
   chips: { gap: 9, paddingBottom: 22 },
-  chip: { paddingVertical: 10, paddingHorizontal: 17, borderRadius: 17, backgroundColor: '#EFF0EB' },
+  chip: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 8, backgroundColor: palette.muted },
   activeChip: { backgroundColor: palette.primary },
-  chipLabel: { fontSize: 12, fontWeight: '700', color: '#737C73' },
+  chipLabel: { fontSize: 14, fontWeight: '500', color: palette.subtext },
   activeChipLabel: { color: '#FFFFFF' },
   grid: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
   status: { paddingVertical: 70, alignItems: 'center', gap: 14 },
@@ -127,5 +106,5 @@ const styles = StyleSheet.create({
   statusText: { color: palette.subtext, fontSize: 12, textAlign: 'center', lineHeight: 21 },
   retryButton: { backgroundColor: palette.mint, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 13, marginTop: 10 },
   retryText: { color: palette.primaryDark, fontWeight: '800', fontSize: 13 },
-  disclaimer: { textAlign: 'center', color: '#B1B6B0', fontSize: 10, paddingVertical: 9 },
+  disclaimer: { textAlign: 'center', color: palette.subtext, fontSize: 12, paddingVertical: 9 },
 });

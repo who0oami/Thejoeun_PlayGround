@@ -5,4 +5,4 @@ export const orderLabels: Record<OrderStatus,string>={demo_placed:'주문 접수
 export function OrderStatusBadge({status}:{status:OrderStatus}){
  return <Text style={[styles.badge,status==='cancelled'&&styles.cancel]}>{orderLabels[status]??'상태 확인 중'}</Text>;
 }
-const styles=StyleSheet.create({badge:{color:palette.primaryDark,backgroundColor:palette.mint,padding:8,borderRadius:8,overflow:'hidden',fontWeight:'800',fontSize:12,alignSelf:'flex-start'},cancel:{color:palette.error,backgroundColor:'#FBE9E6'}});
+const styles=StyleSheet.create({badge:{color:palette.primaryDark,backgroundColor:palette.mint,padding:8,borderRadius:6,overflow:'hidden',fontWeight:'600',fontSize:12,alignSelf:'flex-start'},cancel:{color:palette.error,backgroundColor:'#FBE9E6'}});
