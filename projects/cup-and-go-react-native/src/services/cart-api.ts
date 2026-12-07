@@ -10,7 +10,9 @@ export type OrderStatus = 'demo_placed' | 'preparing' | 'ready' | 'completed' | 
 export type PaymentMethod = 'card'|'kakao'|'naver';
 export type PaymentScenario = 'success'|'failure';
 export const paymentLabels:Record<PaymentMethod,string>={card:'신용·체크카드',kakao:'카카오페이',naver:'네이버페이'};
-export interface DemoPayment {id:string;method:PaymentMethod;status:'paid'|'refunded';amount:number;currency:'KRW';paidAt:string;mode:'simulation';refundId?:string;refundedAt?:string;refundAmount?:number;}
+export type ReceiptVerification='valid'|'invalid'|'unsigned';
+export interface ReceiptSignature {algorithm:'ML-DSA-65';keyId:string;signature:string;}
+export interface DemoPayment {receipt?:ReceiptSignature;refundReceipt?:ReceiptSignature;verification?:ReceiptVerification;refundVerification?:ReceiptVerification;id:string;method:PaymentMethod;status:'paid'|'refunded';amount:number;currency:'KRW';paidAt:string;mode:'simulation';refundId?:string;refundedAt?:string;refundAmount?:number;}
 export interface DemoOrder {
   payment?:DemoPayment;
   id: string;
