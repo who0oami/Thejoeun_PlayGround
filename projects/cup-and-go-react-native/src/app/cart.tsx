@@ -45,8 +45,8 @@ export default function CartScreen() {
         <ScrollView style={styles.body} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Text style={styles.sectionTitle}>담은 메뉴</Text>
           {lines.map((line) => <View key={line.item.id} style={styles.line}>
-            <View style={[styles.image, { backgroundColor: line.item.background }]}>
-              <ProductVisual item={line.item} size={46} />
+            <View style={styles.image}>
+              <ProductVisual item={line.item} size={76} />
             </View>
             <View style={styles.lineDetails}>
               <View style={styles.lineTitleRow}><Text numberOfLines={1} style={styles.itemName}>{line.item.name}</Text>

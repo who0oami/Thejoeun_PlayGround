@@ -34,9 +34,8 @@ export default function MenuDetailScreen() {
       : !item ? <ScreenStatus kind="empty" title="요청하신 메뉴가 존재하지 않아요" action={{ label: '메뉴로 돌아가기', onPress: goBack }} />
       : <>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={[styles.visual, { backgroundColor: item.background }]}>
-            {item.badge && <Text style={styles.badge}>{item.badge}</Text>}
-            <ProductVisual item={item} size={132} />
+          <View style={styles.visual}>
+            <ProductVisual item={item} size={268} />
           </View>
           <View style={styles.section}>
             <Text style={styles.title}>{item.name}</Text>
@@ -80,19 +79,19 @@ const styles = StyleSheet.create({
   retry: { backgroundColor: palette.mint, paddingVertical: 13, paddingHorizontal: 23, borderRadius: 14 },
   retryText: { color: palette.primaryDark, fontWeight: '800' },
   content: { paddingHorizontal: 23, paddingBottom: 25, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  visual: { height: 220, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginTop: 12 },
+  visual: { height: 284, backgroundColor: '#F5F4F0', borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginTop: 12 },
   visualCircle: { position: 'absolute', width: 220, height: 220, borderRadius: 110,
     backgroundColor: '#FFFFFF', opacity: 0.28 },
   badge: { position: 'absolute', top: 20, left: 20, backgroundColor: '#FFFFFF',
     color: palette.primaryDark, fontWeight: '700', fontSize: 10, letterSpacing: 1,
     paddingHorizontal: 13, paddingVertical: 8, overflow: 'hidden', borderRadius: 11 },
   emoji: { fontSize: 124 },
-  section: { paddingTop: 30 },
+  section: { paddingTop: 18 },
   eyebrow: { color: palette.accent, fontSize: 10, fontWeight: '800', letterSpacing: 1.3 },
-  title: { color: palette.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.4, marginTop: 10 },
+  title: { color: palette.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.4, marginTop: 0 },
   price: { color: palette.text, fontSize: 20, fontWeight: '700', marginTop: 14 },
   english: { color: palette.subtext, fontSize: 14, marginTop: 5 },
-  description: { color: '#626C64', fontSize: 14, lineHeight: 24, marginTop: 22 },
+  description: { color: '#626C64', fontSize: 14, lineHeight: 24, marginTop: 14 },
   divider: { height: 1, backgroundColor: palette.line, marginVertical: 25 },
   choiceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   choiceTitle: { color: palette.text, fontSize: 15, fontWeight: '800' },
@@ -100,7 +99,7 @@ const styles = StyleSheet.create({
   tip: { flexDirection: 'row', gap: 14, marginTop: 24, padding: 16, borderRadius: 10,
     backgroundColor: palette.mint, alignItems: 'flex-start' },
   tipIcon: { color: palette.primary, fontSize: 23 },
-  tipTitle: { color: palette.primaryDark, fontSize: 13, fontWeight: '900' },
+  tipTitle: { color: palette.primaryDark, fontSize: 13, fontWeight: '700' },
   tipCopy: { color: '#66816D', fontSize: 13, marginTop: 5, lineHeight: 18 },
   apiError: { color: '#B23A3A', paddingVertical: 8, fontSize: 12 },
   footer: { paddingHorizontal: 23, paddingTop: 13, paddingBottom: 10, backgroundColor: '#FFFFFF',
