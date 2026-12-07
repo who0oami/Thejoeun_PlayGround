@@ -9,5 +9,5 @@ export async function authRequest<T>(path:string,method='GET',body?:unknown,toke
   const data=await res.json();
   if(!res.ok)throw new AuthError(res.status,data.message??'요청에 실패했어요.');
   return data as T;
- }finally{clearTimeout(timeout);}
+ }catch(error){if(error instanceof AuthError)throw error;throw new Error('서버에 연결하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.');}finally{clearTimeout(timeout);}
 }

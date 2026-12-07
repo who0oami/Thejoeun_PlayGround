@@ -25,7 +25,7 @@ export async function addLocalCart(item: MenuItem, quantity: number, accountId =
   return save(addLine(await loadLocalCart(accountId), item, quantity),accountId);
 }
 
-export async function changeLocalQuantity(itemId: string, quantity: number): Promise<CartLine[]> {
+export async function changeLocalQuantity(itemId: string, quantity: number, accountId = 'guest'): Promise<CartLine[]> {
   return save(setLineQuantity(await loadLocalCart(accountId), itemId, quantity),accountId);
 }
 

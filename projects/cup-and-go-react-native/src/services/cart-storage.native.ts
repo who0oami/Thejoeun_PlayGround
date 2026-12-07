@@ -45,7 +45,7 @@ export async function addLocalCart(item: MenuItem, quantity: number, accountId =
   return loadLocalCart(accountId);
 }
 
-export async function changeLocalQuantity(itemId: string, quantity: number): Promise<CartLine[]> {
+export async function changeLocalQuantity(itemId: string, quantity: number, accountId = 'guest'): Promise<CartLine[]> {
   const db = await getDb(accountId);
   if (quantity <= 0) await db.runAsync('DELETE FROM cart_items WHERE item_id = ?', itemId);
   else await db.runAsync('UPDATE cart_items SET quantity = ? WHERE item_id = ?', clampQuantity(quantity), itemId);
