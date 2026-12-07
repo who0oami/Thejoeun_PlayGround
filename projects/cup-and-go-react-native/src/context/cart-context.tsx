@@ -35,6 +35,8 @@ export function CartProvider({ children }: PropsWithChildren) {
 
   const retry = useCallback(async () => {
     if (inFlight.current) return;
+    inFlight.current = true;
+    readyRef.current = false;
     setLoading(true);
     setError(null);
     try {
@@ -44,6 +46,7 @@ export function CartProvider({ children }: PropsWithChildren) {
       readyRef.current = false;
       setError(cause instanceof Error ? cause.message : '기기에 저장된 장바구니를 불러올 수 없어요.');
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   }, []);
