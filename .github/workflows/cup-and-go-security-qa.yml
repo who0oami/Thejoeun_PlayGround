@@ -1,0 +1,30 @@
+name: Cup & Go security QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/cup-and-go-auth]
+    paths:
+      - 'projects/cup-and-go-react-native/**'
+      - '.github/workflows/cup-and-go-security-qa.yml'
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: projects/cup-and-go-react-native
+    env:
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: projects/cup-and-go-react-native/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run test:sqlite
+      - run: npm run pqc:demo
