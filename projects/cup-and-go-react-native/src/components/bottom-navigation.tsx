@@ -7,11 +7,12 @@ export function BottomNavigation() {
   const pathname = usePathname();
   const { count } = useCart();
   const onCart = pathname === '/cart';
+  const onOrders = pathname === '/orders';
   return <View style={styles.root}>
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: !onCart }}
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: !onCart && !onOrders }}
       onPress={() => router.replace('/')} style={styles.tab}>
       <Text style={styles.icon}>⌂</Text>
-      <Text style={[styles.label, !onCart && styles.active]}>메뉴</Text>
+      <Text style={[styles.label, !onCart && !onOrders && styles.active]}>메뉴</Text>
     </Pressable>
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: onCart }}
       onPress={() => router.push('/cart')} style={styles.tab}>
@@ -20,13 +21,14 @@ export function BottomNavigation() {
       </View>
       <Text style={[styles.label, onCart && styles.active]}>장바구니</Text>
     </Pressable>
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: onOrders }} onPress={() => router.replace('/orders')} style={styles.tab}><Text style={styles.icon}>≡</Text><Text style={[styles.label,onOrders && styles.active]}>주문 내역</Text></Pressable>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  root: { height: 67, paddingHorizontal: 48, flexDirection: 'row', justifyContent: 'space-around',
+  root: { height: 67, paddingHorizontal: 12, flexDirection: 'row', justifyContent: 'space-around',
     backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: palette.line },
-  tab: { alignItems: 'center', justifyContent: 'center', minWidth: 94 },
+  tab: { alignItems: 'center', justifyContent: 'center', flex: 1 },
   icon: { fontSize: 28, color: palette.primaryDark, lineHeight: 31 },
   label: { marginTop: 2, color: palette.subtext, fontSize: 11, fontWeight: '600' },
   active: { color: palette.primaryDark, fontWeight: '900' },

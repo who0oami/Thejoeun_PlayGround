@@ -26,7 +26,7 @@ export async function getMenu(signal?: AbortSignal): Promise<MenuItem[]> {
       throw new Error('메뉴를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     if (error instanceof Error && error.message.includes('형식')) throw error;
-    throw new Error('서버에 연결할 수 없어요. API 실행 상태를 확인해 주세요.');
+    throw new Error('메뉴를 불러오지 못했어요. 다시 시도해 주세요.');
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener('abort', onAbort);

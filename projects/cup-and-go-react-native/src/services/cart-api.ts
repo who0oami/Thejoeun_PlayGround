@@ -6,13 +6,18 @@ import { API_BASE_URL } from './api-config';
 const CLIENT_KEY = '@cup-and-go/demo-client-id-v1';
 const PENDING_KEY = '@cup-and-go/pending-order-v1';
 
+export type OrderStatus = 'demo_placed' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 export interface DemoOrder {
   id: string;
   lines: CartLine[];
   count: number;
   subtotal: number;
   createdAt: string;
-  status: 'demo_placed';
+  status: OrderStatus;
+  cancelReason?: string;
+  cancelledAt?: string;
+  updatedAt?: string;
+  history?: { status: OrderStatus; at: string; reason?: string }[];
 }
 
 export async function getOrCreateDemoId(): Promise<string> {
@@ -77,7 +82,7 @@ export async function submitOrder(clientId: string, lines: CartLine[], requestId
     if (controller.signal.aborted) throw new Error('주문 요청 시간이 초과됐어요. 다시 시도해 주세요.');
     if (error instanceof Error && (error.message.includes('Network request failed') ||
         error.message.includes('Failed to fetch'))) {
-      throw new Error('서버에 연결할 수 없어요. 장바구니는 기기에 그대로 보관돼요.');
+      throw new Error('주문을 접수하지 못했어요. 장바구니는 그대로 유지돼요.');
     }
     throw error;
   } finally {
