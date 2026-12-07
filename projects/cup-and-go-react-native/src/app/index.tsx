@@ -25,7 +25,7 @@ export default function MenuScreen() {
   const filtered = useMemo(() => filterMenu(items, category, search), [category, items, search]);
 
   return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
+    <ScrollView style={styles.body} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled">
       <View style={styles.topRow}>
         <View>
@@ -82,6 +82,7 @@ export default function MenuScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.background },
+  body: { flex: 1, minHeight: 0 },
   content: { paddingHorizontal: 23, paddingTop: 18, paddingBottom: 20, maxWidth: 560,
     width: '100%', alignSelf: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },

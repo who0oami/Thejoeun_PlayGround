@@ -26,7 +26,7 @@ export function BottomNavigation() {
 }
 
 const styles = StyleSheet.create({
-  root: { height: 67, paddingHorizontal: 12, flexDirection: 'row', justifyContent: 'space-around',
+  root: { height: 67, flexShrink: 0, marginTop: 'auto', paddingHorizontal: 12, flexDirection: 'row', justifyContent: 'space-around',
     backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: palette.line },
   tab: { alignItems: 'center', justifyContent: 'center', flex: 1 },
   icon: { fontSize: 28, color: palette.primaryDark, lineHeight: 31 },

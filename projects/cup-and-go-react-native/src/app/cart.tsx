@@ -40,7 +40,7 @@ export default function CartScreen() {
       </Pressable>
     </View>
       : <>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.body} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Text style={styles.sectionTitle}>담은 메뉴</Text>
           {lines.map((line) => <View key={line.item.id} style={styles.line}>
             <View style={[styles.image, { backgroundColor: line.item.background }]}>
@@ -104,6 +104,7 @@ const styles = StyleSheet.create({
   emptySubtitle: { color: palette.subtext, fontSize: 13, marginTop: 10, textAlign: 'center', lineHeight: 20 },
   goMenu: { marginTop: 27, backgroundColor: palette.primary, paddingVertical: 15, paddingHorizontal: 22, borderRadius: 15 },
   goMenuText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
+  body: { flex: 1, minHeight: 0 },
   content: { paddingHorizontal: 24, paddingBottom: 22, maxWidth: 560, width: '100%', alignSelf: 'center' },
   sectionTitle: { color: palette.text, fontSize: 16, fontWeight: '900', marginBottom: 19 },
   line: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 12, flexDirection: 'row',
