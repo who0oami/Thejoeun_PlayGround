@@ -28,7 +28,7 @@ export default function MenuDetailScreen() {
         onPress={() => router.push('/cart')}><Text style={styles.cartIcon}>▢</Text></Pressable>
     </View>
     {loading ? <ScreenStatus kind="loading" title="메뉴를 확인하고 있어요..." />
-      : error ? <ScreenStatus kind="error" title="메뉴를 확인할 수 없어요" message={error} action={{ label: '다시 시도하기', onPress: retry }} />
+      : error ? <ScreenStatus kind="error" title="메뉴를 확인할 수 없어요" message="잠시 후 다시 시도해 주세요." action={{ label: '다시 시도하기', onPress: retry }} />
       : !item ? <ScreenStatus kind="empty" title="요청하신 메뉴가 존재하지 않아요" action={{ label: '메뉴로 돌아가기', onPress: goBack }} />
       : <>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -48,13 +48,13 @@ export default function MenuDetailScreen() {
               <QuantityStepper value={quantity} onChange={setQuantity} />
             </View>
             <View style={styles.tip}><Text style={styles.tipIcon}>✳</Text>
-              <View style={{ flex: 1 }}><Text style={styles.tipTitle}>픽업 주문 연습</Text>
+              <View style={{ flex: 1 }}><Text style={styles.tipTitle}>픽업 안내</Text>
                 <Text style={styles.tipCopy}>실제 결제는 진행되지 않는 포트폴리오 데모입니다.</Text></View></View>
           </View>
         </ScrollView>
         <View style={styles.footer}>
-          {cartError && <><Text accessibilityRole="alert" style={styles.apiError}>{cartError}</Text><Pressable disabled={busy || cartLoading} accessibilityRole="button" onPress={() => { void retryCart(); }}><Text style={styles.retryText}>장바구니 다시 불러오기</Text></Pressable></>}
-          <PrimaryButton label={busy ? '기기에 저장하는 중...' : '장바구니에 담기  →'}
+          {cartError && <><Text accessibilityRole="alert" style={styles.apiError}>장바구니를 확인하지 못했어요. 다시 시도해 주세요.</Text><Pressable disabled={busy || cartLoading} accessibilityRole="button" onPress={() => { void retryCart(); }}><Text style={styles.retryText}>장바구니 다시 불러오기</Text></Pressable></>}
+          <PrimaryButton label={busy ? '장바구니에 담는 중...' : '장바구니에 담기  →'}
             secondaryLabel={money(item.price * quantity)} disabled={cartLoading || busy}
             onPress={() => { clearError(); void (async () => {
               if (await add(item, quantity)) router.push('/cart');
