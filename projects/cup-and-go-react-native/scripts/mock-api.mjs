@@ -139,7 +139,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         res.setHeader('Cache-Control','no-store');
         return send(res,200,await auth.handle(req,url.pathname,readBody));
       }
-      if(url.pathname==='/auth-pqc/public-key'&&req.method==='GET'&&signer){return send(res,200,{algorithm:'ML-DSA-65',keyId:signer.keyId,publicKey:signer.publicKey});}
+      if(url.pathname==='/auth-pqc/public-key'&&req.method==='GET'&&signer){auth.session(req,'security_admin');return send(res,200,{algorithm:'ML-DSA-65',keyId:signer.keyId,publicKey:signer.publicKey});}
       if(req.method==='GET'&&['/security','/security/app.js','/security/style.css'].includes(url.pathname)){
        const name=url.pathname==='/security'?'index.html':url.pathname.split('/').pop();
        res.setHeader('Content-Type',name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8');
@@ -182,11 +182,11 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         const at = new Date().toISOString();
         const order = {...current,status,updatedAt:at,history:[...(current.history ?? [{status:'demo_placed',at:current.createdAt}]),{status,at,...(status==='cancelled'?{reason}:{})}],...(status==='cancelled'?{cancelReason:reason,cancelledAt:at}:{})};
         if(status==='cancelled'&&current.payment?.status==='paid')order.payment={...current.payment,status:'refunded',refundId:randomUUID(),refundedAt:at,refundAmount:current.payment.amount};
-        if(signer&&current.payment&&signer.inspect(current).payment.verification==='invalid')throw new ApiError(409,'결제 영수증 서명 검증에 실패했어요.');
+        if(signer&&current.payment){const checked=signer.inspect(current).payment;if(checked.verification==='invalid'||checked.refundVerification==='invalid'){audit('signature.verify','invalid',admin?.id,admin?.role,current.id);throw new ApiError(409,'결제 영수증 서명 검증에 실패했어요.');}}
         if(signer&&order.payment?.status==='refunded')order.payment.refundReceipt=signer.issue(order,'refund');
         const result = db.prepare('UPDATE orders SET order_json = ? WHERE id = ? AND order_json = ?').run(JSON.stringify(order),current.id,row.order_json);
         if (result.changes !== 1) throw new ApiError(409,'주문이 변경됐어요. 다시 조회해 주세요.');
-        audit(status==='cancelled'?'order.refund':'order.status','success',admin?.id,admin?.role,order.id);
+        audit(status==='cancelled'?'order.refund':'order.status','success',admin?.id,admin?.role,order.id);if(signer&&order.payment?.refundReceipt)audit('signature.refund','created',admin?.id,admin?.role,order.id);
         return send(res,200,presentCustomer(order));
       }
       if (!/^\/(cart|orders)(\/|$)/.test(url.pathname)) throw new ApiError(404, 'API 경로를 찾을 수 없어요.');
@@ -231,7 +231,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
         if(signer&&order.payment)order.payment.receipt=signer.issue(order,'payment');
         db.prepare('INSERT INTO orders (id, client_id, request_id, item_signature, order_json, created_at) VALUES (?, ?, ?, ?, ?, ?)')
           .run(order.id, id, body.requestId, signature, JSON.stringify(order), order.createdAt);
-        if(order.payment)audit('payment.created','success',auth?id.slice(5):null,auth?'customer':null,order.id);
+        if(order.payment){audit('payment.created','success',auth?id.slice(5):null,auth?'customer':null,order.id);if(signer)audit('signature.payment','created',id.slice(5),'customer',order.id);}
         return send(res, 201, { order:presentCustomer(order), alreadyCreated: false });
       }
 
@@ -266,7 +266,7 @@ export function createMockApiServer({ databaseFile = defaultDbFile, adminToken =
       }
       throw new ApiError(405, '지원하지 않는 HTTP 메서드예요.');
     } catch (error) {
-      const status = error instanceof ApiError || (Number.isInteger(error?.status) && error.status >= 400 && error.status < 500) ? error.status : 500;
+      const status = error instanceof ApiError || (Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599) ? error.status : 500;
       if (status === 500) console.error('Cup & Go API error:', error);
       return send(res, status, { message: status !== 500 ? error.message : '서버 처리 중 문제가 발생했어요.' });
     }

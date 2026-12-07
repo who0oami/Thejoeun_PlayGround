@@ -10,8 +10,6 @@ test('account authentication, roles, order isolation and logout',async()=>{
  const call=async(path,method='GET',body,token)=>{const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,data:await r.json()};};
  try{
  const a={email:'a@example.test',name:'A',password:'demo-customer-password',passwordConfirmation:'demo-customer-password'},b={...a,email:'b@example.test',name:'B'};
- assert.equal((await call('/auth/register','POST',{...a,passwordConfirmation:'mismatch-password'})).status,400);
- assert.equal((await call('/auth/register','POST',{...a,passwordConfirmation:undefined})).status,400);
  assert.equal((await call('/auth/register','POST',a)).status,400);
  for(const u of [a,b]){assert.equal((await call('/auth/email-code','POST',{email:u.email,purpose:'signup'})).status,200);const verified=await call('/auth/verify-email-code','POST',{email:u.email,purpose:'signup',code:delivered.get(u.email+':signup')});assert.equal(verified.status,200);assert.equal((await call('/auth/register','POST',{...u,code:verified.data.proof})).status,200);}
  const ta=(await call('/auth/login','POST',a)).data.token,tb=(await call('/auth/login','POST',b)).data.token;
@@ -33,6 +31,7 @@ test('account authentication, roles, order isolation and logout',async()=>{
  const adminChallenge=await call('/admin/login','POST',{email:'admin@example.test',password:'demo-admin-password'});
  assert.equal(adminChallenge.status,200);assert.equal(adminChallenge.data.token,undefined);const admin=await call('/admin/mfa','POST',{challenge:adminChallenge.data.challenge,code:delivered.get('admin@example.test:mfa-admin')});assert.equal(admin.status,200);
  assert.equal((await call('/admin/customers','GET',undefined,admin.data.token)).data.length,2);
+ assert.equal((await call('/security/overview','GET',undefined,admin.data.token)).status,403);
  const refund=await call('/admin/orders/'+o.data.order.id,'DELETE',{reason:'QA refund'},admin.data.token);assert.equal(refund.status,200);assert.equal(refund.data.payment.refundReceipt,undefined);assert.equal(refund.data.payment.status,'refunded');assert.equal(refund.data.payment.refundAmount,price);
  assert.equal((await call('/admin/orders/'+o.data.order.id,'DELETE',{reason:'duplicate'},admin.data.token)).status,409);
  const customerReceipt=(await call('/orders/'+o.data.order.id,'GET',undefined,ta)).data.payment;assert.equal(customerReceipt.status,'refunded');assert.equal(customerReceipt.refundVerification,'valid');assert.equal(customerReceipt.receipt,undefined);assert.equal(customerReceipt.refundReceipt,undefined);

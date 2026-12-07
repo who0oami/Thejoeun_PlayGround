@@ -29,7 +29,7 @@ export function createSecurity(db,signer,audit){
     if(kind==='refund')copy.payment.refundAmount=b.amount;else copy.payment.amount=b.amount;
     copy.lines[0].quantity=b.quantity;
    }
-   const result=signer.check(copy,kind);log(path.endsWith('tamper-test')?'signature.tamper-test':'signature.verify',result,o.id);return {result,kind,originalAmount:kind==='refund'?o.payment.refundAmount:o.payment.amount,originalQuantity:o.lines[0].quantity,simulation:path.endsWith('tamper-test')};
+   const inspected=signer.inspect(copy).payment;const result=kind==='refund'?(inspected.refundVerification??'unsigned'):inspected.verification;log(path.endsWith('tamper-test')?'signature.tamper-test':'signature.verify',result,o.id);return {result,kind,originalAmount:kind==='refund'?o.payment.refundAmount:o.payment.amount,originalQuantity:o.lines[0].quantity,simulation:path.endsWith('tamper-test')};
   }
   if(req.method==='GET'&&path==='/security/benchmark')return db.prepare('SELECT at,result FROM security_benchmarks ORDER BY id DESC LIMIT 20').all().map(r=>({at:r.at,...JSON.parse(r.result)}));
   if(req.method==='POST'&&path==='/security/benchmark'){
