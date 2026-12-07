@@ -8,7 +8,9 @@ test('account authentication, roles, order isolation and logout',async()=>{
  const base='http://127.0.0.1:'+server.address().port;
  const call=async(path,method='GET',body,token)=>{const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,data:await r.json()};};
  try{
- const a={email:'a@example.test',name:'A',password:'demo-customer-password'},b={...a,email:'b@example.test',name:'B'};
+ const a={email:'a@example.test',name:'A',password:'demo-customer-password',passwordConfirmation:'demo-customer-password'},b={...a,email:'b@example.test',name:'B'};
+ assert.equal((await call('/auth/register','POST',{...a,passwordConfirmation:'mismatch-password'})).status,400);
+ assert.equal((await call('/auth/register','POST',{...a,passwordConfirmation:undefined})).status,400);
  assert.equal((await call('/auth/register','POST',a)).status,200);
  assert.equal((await call('/auth/register','POST',b)).status,200);
  const ta=(await call('/auth/login','POST',a)).data.token,tb=(await call('/auth/login','POST',b)).data.token;

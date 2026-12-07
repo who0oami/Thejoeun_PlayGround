@@ -32,6 +32,7 @@ export function createAuth(db, keyHex, adminEmail, adminPassword) {
   async function register(body,role='customer'){
     const email=normalize(body.email),name=typeof body.name==='string'?body.name.trim():'',password=body.password;
     validate(email,password,name);
+    if(role==='customer' && (typeof body.passwordConfirmation!=='string'||body.passwordConfirmation!==password))throw fail(400,'비밀번호 확인이 일치하지 않아요.');
     const id=randomUUID(),salt=randomBytes(16),h=await hash(password,salt);
     try{db.prepare('INSERT INTO users VALUES (?,?,?,?,?,?,?,?)').run(id,index(email),encrypt(email,id,'email'),encrypt(name,id,'name'),salt.toString('hex'),h.toString('hex'),role,new Date().toISOString());}
     catch(e){if(String(e.message).includes('UNIQUE'))throw fail(409,'이미 등록된 이메일입니다.');throw e;}
