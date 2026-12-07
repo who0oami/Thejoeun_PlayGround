@@ -9,23 +9,47 @@ import { BottomNavigation } from '@/components/bottom-navigation';
 import { PrimaryButton } from '@/components/primary-button';
 import { QuantityStepper } from '@/components/quantity-stepper';
 import { money, palette } from '@/constants/design';
-import {paymentLabels,type PaymentMethod,type PaymentScenario} from '@/services/cart-api';
+import {paymentLabels,type PaymentMethod,type PaymentScenario,type DemoOrder} from '@/services/cart-api';
 import { useCart } from '@/context/cart-context';
 
 export default function CartScreen() {
   const { lines, count, subtotal, changeQuantity, remove, clear, placeOrder,
     loading, busy, error, retry } = useCart();
-  const [lastOrderId, setLastOrderId] = useState<string | null>(null);
+  const [completedOrder,setCompletedOrder]=useState<DemoOrder|null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [method,setMethod]=useState<PaymentMethod>('card');
   const [scenario,setScenario]=useState<PaymentScenario>('success');
 
+  if(completedOrder){
+    const order=completedOrder,payment=order.payment;
+    const cancelled=order.status==='cancelled'||payment?.status==='refunded';
+    return <SafeAreaView style={styles.safe} edges={['top','bottom']}>
+      <ScrollView style={styles.body} contentContainerStyle={styles.successContent}>
+        <View style={styles.successMark}><UiIcon name="check" size={40} color={palette.primaryDark}/></View>
+        <Text accessibilityRole="header" style={styles.successTitle}>{cancelled?'주문이 취소되었어요':payment?'결제가 완료되었어요!':'주문이 접수되었어요!'}</Text>
+        <Text style={styles.successCopy}>{cancelled?'주문 내역에서 환불 정보를 확인해 주세요.':'주문이 정상적으로 접수되었어요. 매장에서 준비할게요.'}</Text>
+        <Text style={styles.successAmount}>{money(payment?.amount??order.subtotal)}</Text>
+        <View style={styles.successCard}>
+          <View style={styles.receiptRow}><Text style={styles.muted}>주문번호</Text><Text style={styles.value}>{order.id.slice(0,8).toUpperCase()}</Text></View>
+          {payment&&<View style={styles.receiptRow}><Text style={styles.muted}>결제 수단</Text><Text style={styles.value}>{paymentLabels[payment.method]}</Text></View>}
+          <View style={styles.receiptRow}><Text style={styles.muted}>픽업 매장</Text><Text style={styles.value}>컵앤고 강남점</Text></View>
+          <View style={styles.divider}/>
+          {order.lines.map(line=><View key={line.item.id} style={styles.receiptRow}><Text style={[styles.value,{flexShrink:1}]}>{line.item.name} × {line.quantity}</Text><Text style={styles.value}>{money(line.item.price*line.quantity)}</Text></View>)}
+        </View>
+        <Text style={styles.note}>학습용 모의 결제 · 실제 돈이 결제되지 않았어요.</Text>
+      </ScrollView>
+      <View style={styles.successFooter}>
+        <PrimaryButton label="결제 내역 보러 가기" onPress={()=>{setCompletedOrder(null);router.replace({pathname:'/orders',params:{orderId:order.id}});}}/>
+        <Pressable accessibilityRole="button" style={styles.successSecondary} onPress={()=>{setCompletedOrder(null);router.replace('/catalog');}}><Text style={styles.goMenuTextSecondary}>메뉴 더 보기</Text></Pressable>
+      </View>
+    </SafeAreaView>;
+  }
   return <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
     <View style={styles.heading}>
       <View>
         <Text style={styles.title}>장바구니 <Text style={styles.count}>({count})</Text></Text></View>
       {count > 0 && <Pressable accessibilityRole="button" accessibilityLabel="장바구니 전체 비우기"
-        disabled={busy || loading} onPress={() => { setLastOrderId(null); void clear(); }}>
+        disabled={busy || loading} onPress={() => { void clear(); }}>
         <Text style={styles.clear}>전체 비우기</Text>
       </Pressable>}
     </View>
@@ -36,11 +60,10 @@ export default function CartScreen() {
     {loading ? <View style={styles.empty}><ActivityIndicator size="large" color={palette.primary} />
       <Text style={styles.emptySubtitle}>장바구니를 불러오는 중...</Text></View>
       : lines.length === 0 ? <View style={styles.empty}>
-      <View style={styles.emptyCircle}><UiIcon name={lastOrderId && !error ? 'check' : 'bag'} size={38} color={palette.primary} /></View>
-      <Text style={styles.emptyTitle}>{lastOrderId && !error ? '주문이 접수되었어요!' : '아직 담긴 메뉴가 없어요'}</Text>
-      <Text style={styles.emptySubtitle}>{lastOrderId && !error ? `주문번호 ${lastOrderId.slice(0, 8)} · 실제 결제는 없습니다.`
-        : '메뉴를 선택해 장바구니에 담아 주세요.'}</Text>
-      <Pressable accessibilityRole="button" onPress={() => { setLastOrderId(null); router.replace('/catalog'); }} style={styles.goMenu}>
+      <View style={styles.emptyCircle}><UiIcon name="bag" size={38} color={palette.primary} /></View>
+      <Text style={styles.emptyTitle}>아직 담긴 메뉴가 없어요</Text>
+      <Text style={styles.emptySubtitle}>메뉴를 선택해 장바구니에 담아 주세요.</Text>
+      <Pressable accessibilityRole="button" onPress={() => { router.replace('/catalog'); }} style={styles.goMenu}>
         <Text style={styles.goMenuText}>메뉴 보기</Text>
       </Pressable>
     </View>
@@ -84,10 +107,9 @@ export default function CartScreen() {
             disabled={busy || loading || submitting} secondaryLabel={money(subtotal)}
             onPress={() => { void (async () => {
               setSubmitting(true);
-              setLastOrderId(null);
               try {
                 const order = await placeOrder(method,scenario,subtotal);
-                if (order) { setLastOrderId(order.id); router.replace({ pathname: '/orders', params: { orderId: order.id } }); }
+                if (order) setCompletedOrder(order);
               } finally { setSubmitting(false); }
             })(); }} />
         </View>
@@ -97,6 +119,7 @@ export default function CartScreen() {
 }
 
 const styles = StyleSheet.create({
+  successContent:{flexGrow:1,justifyContent:'center',alignItems:'center',padding:24,gap:14,maxWidth:560,width:'100%',alignSelf:'center'},successMark:{width:88,height:88,borderRadius:44,backgroundColor:palette.mint,justifyContent:'center',alignItems:'center'},successTitle:{fontSize:25,fontWeight:'700',color:palette.text,textAlign:'center'},successCopy:{fontSize:14,lineHeight:22,color:palette.subtext,textAlign:'center'},successAmount:{fontSize:32,fontWeight:'800',color:palette.primaryDark},successCard:{width:'100%',backgroundColor:palette.card,borderWidth:1,borderColor:palette.line,borderRadius:14,padding:18},successFooter:{padding:24,gap:10,borderTopWidth:1,borderTopColor:palette.line,backgroundColor:palette.card},successSecondary:{minHeight:48,alignItems:'center',justifyContent:'center'},goMenuTextSecondary:{color:palette.primaryDark,fontSize:14,fontWeight:'600'},
   safe: { flex: 1, backgroundColor: palette.background },
   heading: { paddingHorizontal: 25, paddingTop: 24, paddingBottom: 24,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
