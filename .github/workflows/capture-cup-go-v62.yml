@@ -26,17 +26,16 @@ jobs:
         run: ./node_modules/.bin/expo export --platform web --output-dir "$RUNNER_TEMP/cup-web"
       - name: Install recording tools
         run: |
-          npm install --prefix "$RUNNER_TEMP/cup-tools" playwright-core@1.56.1 --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/cup-tools" playwright-core@1.56.1 @ffmpeg-installer/linux-x64@4.1.0 --no-audit --no-fund
           command -v google-chrome
-          if ! command -v ffmpeg || ! fc-list :lang=ko | grep -q .; then
-            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=10 install -y --no-install-recommends ffmpeg fonts-noto-cjk
-          fi
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=10 install -y --no-install-recommends fonts-noto-cjk
+          chmod +x "$RUNNER_TEMP/cup-tools/node_modules/@ffmpeg-installer/linux-x64/ffmpeg"
       - name: Record a mock checkout
         run: |
           mkdir -p "$RUNNER_TEMP/cup-output"
           python3 -m http.server 8081 --bind 127.0.0.1 --directory "$RUNNER_TEMP/cup-web" >/dev/null 2>&1 &
           node .capture/checkout.mjs
-          ffmpeg -loglevel error -y -f concat -safe 0 -i "$RUNNER_TEMP/cup-frames/scenes.txt" -vf "fps=24,format=yuv420p" -c:v libx264 -crf 19 -movflags +faststart -an "$RUNNER_TEMP/cup-output/checkout.mp4"
+          "$RUNNER_TEMP/cup-tools/node_modules/@ffmpeg-installer/linux-x64/ffmpeg" -loglevel error -y -f concat -safe 0 -i "$RUNNER_TEMP/cup-frames/scenes.txt" -vf "fps=24,format=yuv420p" -c:v libx264 -crf 19 -movflags +faststart -an "$RUNNER_TEMP/cup-output/checkout.mp4"
       - uses: actions/upload-artifact@v4
         with:
           name: cup-go-v62-checkout
