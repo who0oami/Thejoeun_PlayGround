@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { createMockApiServer } from '../scripts/mock-api.mjs';
 
 const tmp = process.env.RUNNER_TEMP;
 const out = join(tmp, 'cup-output');
 const require = createRequire(join(tmp, 'cup-tools/package.json'));
-const { chromium } = require('playwright');
+const { chromium } = require('playwright-core');
 const email = 'portfolio@example.test';
 const password = randomBytes(20).toString('hex');
 let signupCode;
@@ -19,11 +19,10 @@ const server = createMockApiServer({
   }
 });
 await new Promise(resolve => server.listen(4000,'127.0.0.1',resolve));
-const browser = await chromium.launch();
+const browser = await chromium.launch({channel:'chrome'});
 const viewport = { width: 390, height: 844 };
 const context = await browser.newContext({
-  viewport, locale:'ko-KR', timezoneId:'Asia/Seoul',
-  recordVideo:{dir:join(tmp,'cup-raw'),size:viewport}
+  viewport, locale:'ko-KR', timezoneId:'Asia/Seoul'
 });
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function post(path, body) {
@@ -48,7 +47,19 @@ try {
   await latte.waitFor();
   await page.evaluate(() => document.fonts.ready);
   await pause(700);
-  const start = performance.now();
+  const frameDir = join(tmp,'cup-frames');
+  await mkdir(frameDir,{recursive:true});
+  const session = await context.newCDPSession(page);
+  const frames = [];
+  const writes = [];
+  session.on('Page.screencastFrame', ({data,sessionId}) => {
+    const name = 'frame-' + frames.length + '.jpg';
+    frames.push({name,at:performance.now()});
+    writes.push(writeFile(join(frameDir,name),Buffer.from(data,'base64')));
+    void session.send('Page.screencastFrameAck',{sessionId}).catch(()=>{});
+  });
+  await session.send('Page.startScreencast',{format:'jpeg',quality:92,maxWidth:390,maxHeight:844});
+
   await page.screenshot({path:join(out,'menu.png')});
   await pause(2100);
   await latte.click();
@@ -74,11 +85,16 @@ try {
   await pause(500);
   await page.screenshot({path:join(out,'receipt.png')});
   await pause(3000);
-  const length = ((performance.now()-start)/1000).toFixed(2);
-  const video = page.video();
-  await page.close();
-  await video.saveAs(join(out,'session.webm'));
-  await writeFile(join(out,'duration.txt'),length);
+  const end = performance.now();
+  await session.send('Page.stopScreencast');
+  await Promise.all(writes);
+  assert.ok(frames.length > 3);
+  const concat = frames.flatMap((f,i)=>[
+    "file '" + f.name + "'",
+    'duration ' + Math.max(0.01,((frames[i+1]?.at ?? end)-f.at)/1000).toFixed(3)
+  ]);
+  concat.push("file '" + frames.at(-1).name + "'");
+  await writeFile(join(frameDir,'scenes.txt'), concat.join('\n')+'\n');
   console.log('Verified latte checkout, completion and receipt.');
 } finally {
   await context.close();
