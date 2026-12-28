@@ -6,7 +6,13 @@ from pydantic import BaseModel
 
 import config
 from db import connect, hash_password, verify_password
-from email_auth import generate_code_record, pop_code, require_code_or_422, send_verification_email
+from email_auth import (
+    generate_code_record,
+    handle_missing_smtp,
+    pop_code,
+    require_code_or_422,
+    send_verification_email,
+)
 
 router = APIRouter()
 
@@ -55,18 +61,21 @@ def _get_admin_by_email(cursor, email: str):
 def admin_send_code(data: AdminSendCodeRequest, background_tasks: BackgroundTasks):
     email = data.email.strip().lower()
     record = generate_code_record(email)
-    background_tasks.add_task(send_verification_email, email, record["code"])
 
     smtp_ready = all(
         str(getattr(config, key, "")).strip()
         for key in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD")
     )
 
+    if smtp_ready:
+        background_tasks.add_task(send_verification_email, email, record["code"])
+    else:
+        handle_missing_smtp(email, record["code"])
+
     return {
         "message": "Verification code sent." if smtp_ready else "Verification code generated for testing.",
         "data": {
             "expiresAt": record["expires_at"].isoformat(),
-            "code": record["code"],
         },
     }
 

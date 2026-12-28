@@ -75,13 +75,8 @@ final class AuthViewModel: ObservableObject {
         message = ""
 
         do {
-            let code = try await apiClient.sendSignupCode(email: signupEmail)
-            if let code {
-                verificationCode = code
-                message = "테스트 인증 코드: \(code)"
-            } else {
-                message = "인증 코드를 이메일로 보냈습니다."
-            }
+            try await apiClient.sendSignupCode(email: signupEmail)
+            message = "인증 코드를 이메일로 보냈습니다."
             isLoading = false
         } catch {
             message = error.localizedDescription

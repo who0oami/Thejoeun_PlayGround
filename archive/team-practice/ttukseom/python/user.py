@@ -5,7 +5,13 @@ from pydantic import BaseModel
 
 import config
 from db import connect, hash_password, normalize_gender, verify_password
-from email_auth import generate_code_record, pop_code, require_code_or_422, send_verification_email
+from email_auth import (
+    generate_code_record,
+    handle_missing_smtp,
+    pop_code,
+    require_code_or_422,
+    send_verification_email,
+)
 
 router = APIRouter()
 
@@ -63,11 +69,11 @@ def send_code(data: UserSendCodeRequest):
 
     record = generate_code_record(email)
     if not _smtp_ready():
+        handle_missing_smtp(email, record["code"])
         return {
             "message": "Verification code generated for testing.",
             "data": {
                 "expiresAt": record["expires_at"].isoformat(),
-                "code": record["code"],
             },
         }
 

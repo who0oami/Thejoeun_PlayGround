@@ -43,6 +43,23 @@ def pop_code(email: str) -> None:
     _verification_codes.pop(email.lower(), None)
 
 
+def handle_missing_smtp(email: str, code: str) -> None:
+    """Never return the code to the client when no mail can be sent.
+
+    For local development only, AUTH_DEV_LOG_CODE=true prints it to the
+    server terminal instead.
+    """
+    if os.getenv("AUTH_DEV_LOG_CODE", "false").strip().lower() == "true":
+        print(f"[DEV] verification code for {email}: {code}", flush=True)
+        return
+
+    pop_code(email)
+    raise HTTPException(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        detail="SMTP settings are not configured.",
+    )
+
+
 def send_verification_email(email: str, code: str) -> None:
     smtp_host = os.getenv("SMTP_HOST", str(getattr(config, "SMTP_HOST", ""))).strip()
     smtp_user = os.getenv("SMTP_USER", str(getattr(config, "SMTP_USER", ""))).strip()

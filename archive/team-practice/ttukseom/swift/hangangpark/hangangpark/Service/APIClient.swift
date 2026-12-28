@@ -29,10 +29,9 @@ struct APIClient {
         return UserSession(userid: 0, useremail: normalizedEmail, userage: nil, usersex: nil)
     }
 
-    func sendSignupCode(email: String) async throws -> String? {
+    func sendSignupCode(email: String) async throws {
         let body = SendSignupCodeRequest(email: email.trimmed.lowercased())
-        let response: SendCodeResponse = try await post("/user/send-code", body: body)
-        return response.data?.code
+        let _: SendCodeResponse = try await post("/user/send-code", body: body)
     }
 
     func signup(email: String, password: String, age: Int?, gender: String?, code: String) async throws {

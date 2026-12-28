@@ -21,7 +21,6 @@ struct SendCodeResponse: Decodable {
 
 struct SendCodeData: Decodable {
     let expiresAt: String?
-    let code: String?
 }
 
 struct APIErrorResponse: Decodable {
@@ -88,6 +87,8 @@ private extension String {
             return "이메일을 입력해주세요."
         case "Password is required.":
             return "비밀번호를 입력해주세요."
+        case "SMTP settings are not configured.":
+            return "이메일 발송 설정이 없어 인증 코드를 보낼 수 없습니다."
         case "Failed to send verification email.":
             return "인증 이메일 발송에 실패했습니다."
         case "SMTP authentication failed. Check your email address and app password.":
