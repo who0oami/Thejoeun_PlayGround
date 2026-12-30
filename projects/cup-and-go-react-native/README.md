@@ -1,151 +1,83 @@
-# Cup & Go — React Native + SQLite Cafe Order Demo
+# Cup & Go | 카페 주문 앱과 매장 관리 웹
 
-페이타랩 React Native 앱 개발 인턴 JD를 참고해 제작한 **독립 학습·포트폴리오용 카페 주문 앱**입니다. 패스오더/페이타랩과 제휴 관계가 없고, **실제 매장 주문·결제·개인정보 수집은 하지 않습니다.**
+고객이 메뉴를 담고 주문하면 매장에서 접수부터 픽업까지 상태를 관리합니다. 네트워크가 끊겨 같은 주문을 다시 보내도 매장에는 한 건만 접수되도록 구현했습니다.
 
-## V2 개선 브랜치
+**React Native · Expo · TypeScript · Node.js · SQLite**
 
-- 목록·상세 화면의 로딩/오류/빈 상태 UI를 공용 ScreenStatus로 분리하고 검색 초기화 추가.
-- 검색·카테고리 필터를 순수 함수로 분리하고 테스트 추가.
-- 장바구니 재로딩 중 작업 중복 방지 및 상세 화면의 로컬 저장 오류 복구 보완.
-- [컴포넌트 카탈로그](docs/component-catalog.md), [SwiftUI 비교 실습](docs/migration-exercise.md), [양 플랫폼 실행 및 QA 기록](docs/v2-validation.md).
-- V2 전체 타입 검사·실제 네이티브 빌드·실행 영상은 아직 미검증/미첨부. 기존 서버 및 저장 구조는 유지.
+[최신 V6.2 소스와 실행 방법](https://github.com/who0oami/Thejoeun_PlayGround/tree/feature/cup-and-go-auth/projects/cup-and-go-react-native) · [세 화면 시연 영상 보기 (2분 15초)](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2) · [포트폴리오](https://who0oami.github.io/projects.html#cup)
 
-## 저장 방식: 모바일 SQLite + 서버 SQLite
+| 버전 | 구현 범위 | 검증 결과 |
+| --- | --- | --- |
+| [V6.2 · 포트폴리오 버전](https://github.com/who0oami/Thejoeun_PlayGround/tree/feature/cup-and-go-auth/projects/cup-and-go-react-native) | 계정별 장바구니, 모의 결제·환불, 매장 매출 집계, 보안 관리자 영수증 검증 | [타입 검사·테스트 19/19·린트 통과](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/48278512970/job/148214529764) |
+| V3 · 현재 브랜치 `main` | 메뉴 검색, 로컬 장바구니, 주문 내역, 매장 주문 처리와 취소 | [타입 검사·테스트 14/14 통과](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/47786027725/job/146516343603) |
 
-```text
-iOS / Android (Expo + React Native)
- ├─ expo-sqlite: cup-and-go.db
- │   └─ cart_items (메뉴 스냅샷, 수량)      ← 앱 재시작·오프라인에도 유지
- ├─ AsyncStorage
- │   └─ 익명 데모 ID, 주문 재시도 키         ← 결제/개인정보 없음
- └─ HTTP GET /menu, POST /orders
-                       │
-                       ▼
-      Node.js 개발용 API + SQLite (data/demo-orders.db)
-        ├─ orders                           ← 주문 기록, 가격 재계산
-        └─ server_cart_items                ← REST CRUD 학습용, 앱에서는 미사용
-```
+영상은 V6.2의 고객 앱, 매장 웹, 보안 관리자 웹을 Expo 웹과 로컬 API로 시연합니다. 아래 실행 방법은 주문 관리까지 구현한 **V3** 기준입니다.
 
-웹에서는 **AsyncStorage 저장소를 대체 구현**으로 사용합니다. `expo-sqlite`는 iOS/Android 기기용이고, 웹의 SQLite WASM/보안 헤더 추가 설정은 이번 범위에서 제외했습니다.
+## 같은 주문을 다시 보내면 어떻게 될까?
 
-- **장바구니:** `src/services/cart-storage.native.ts`가 로컬 SQLite에 읽기·추가·수정·삭제를 수행합니다. 네트워크 없이 장바구니 화면을 열 수 있습니다. 단, *메뉴 목록을 서버에서 새로 받아오는 기능은 네트워크가 필요합니다.*
-- **주문 등록:** 주문하기를 누르면 `POST /orders`로 메뉴 ID와 수량만 보내고, **서버가 신뢰할 수 있는 메뉴 가격으로 총액을 다시 계산**합니다. 성공하면 기기 장바구니만 비웁니다. 실패하면 장바구니는 남아 있습니다.
-- **재시도:** 주문 요청별 ID를 기기에 저장하고 서버 `UNIQUE(client_id, request_id)`로 중복 등록을 방지합니다.
-- **주의:** 앱 삭제/데이터 초기화 시 기기 SQLite가 삭제됩니다. 기기 변경 시 자동 동기화되지 않습니다. 테스트용 익명 ID는 실제 사용자 인증이 아니므로 실제 매장 운영·결제에는 사용할 수 없습니다.
+고객 앱은 주문을 보내기 전에 요청 ID를 저장합니다. 서버는 메뉴 가격으로 합계를 다시 계산하고, 고객 ID와 요청 ID의 조합이 중복되지 않도록 SQLite에 `UNIQUE(client_id, request_id)` 제약을 둡니다.
 
-## 기능
-
-| 화면 | 기능 |
+| 확인한 상황 | 서버와 앱의 동작 |
 | --- | --- |
-| 메뉴 | `GET /menu`, 비동기 요청 및 로딩·503 오류·재시도, 메뉴 검색/분류 |
-| 상세 | Expo Router 동적 화면, 수량 선택, 로컬 SQLite에 추가 |
-| 장바구니 | 기기 SQLite 불러오기, 수량 수정/삭제/전체 비우기, 합계 계산, 주문 `POST` |
+| 주문 응답을 받지 못해 같은 요청을 다시 보냄 | 기존 주문 번호를 반환하고 주문은 1건으로 유지 |
+| 같은 요청 ID에 다른 수량을 보냄 | `409` 응답, 기존 주문 유지 |
+| 서버를 재시작한 뒤 같은 기기에서 주문 내역 조회 | 저장된 주문 번호와 상품 구성 유지 |
+| 매장이 주문을 취소함 | 주문 기록에 취소 사유와 시각을 남기고 이후 상태 변경을 차단 |
 
-**기술:** Expo SDK 58 · TypeScript · React Native · Expo Router · `useState` · `useEffect` · Context API · `expo-sqlite` · AsyncStorage · Node.js `node:sqlite` · HTTP/REST.
+[주문 요청 코드](src/services/cart-api.ts) · [서버와 DB](scripts/mock-api.mjs) · [주문 저장 테스트](tests/server-sqlite.test.mjs) · [상태 변경 테스트](tests/order-lifecycle.test.mjs)
 
-## 실행 (Mac에서)
+## 고객 앱과 매장 웹
 
-**필요:** Node.js 22.13 이상 / npm / iOS Simulator(Xcode), Android Emulator(Android Studio) 또는 Expo Go. Node.js 22의 `node:sqlite`는 실험적 기능이므로 실행 중 경고가 출력될 수 있습니다. 장기 운영용 서버에는 안정적으로 지원되는 런타임/DB 라이브러리를 권장합니다.
+- **고객 앱**에서 메뉴를 검색하고 수량을 조정합니다. 서버가 주문을 접수한 뒤에만 장바구니를 비웁니다. [주문 내역 화면](src/app/orders.tsx)에서 진행 상태와 취소 사유를 확인합니다.
+- **[매장 웹](admin-web/app.js)**에서 상태별로 주문을 골라 접수 → 제조 중 → 픽업 준비 → 완료 순서로 처리합니다. 고객 앱과 매장 웹은 약 5초 간격으로 주문 정보를 갱신합니다.
+- **장바구니**는 [iOS·Android에서 SQLite](src/services/cart-storage.native.ts), [웹에서 AsyncStorage](src/services/cart-storage.ts)에 저장합니다. [장바구니 SQL](src/services/cart-sql.ts)은 같은 메뉴의 수량을 합치고 최대 20개로 제한합니다. 기기 간 자동 동기화는 지원하지 않습니다.
+
+## 로컬에서 실행하기
+
+Node.js 22.13 이상과 npm을 사용합니다. 저장소의 `projects/cup-and-go-react-native` 폴더에서 실행합니다.
+
+터미널 1에서 패키지를 설치하고 로컬 API를 시작합니다. 매장 웹을 사용할 경우 `CUP_ADMIN_TOKEN` 환경 변수에 12자 이상의 테스트용 토큰을 먼저 설정합니다.
 
 ```bash
-npm install
-```
-
-> 이 전달본에는 업데이트 전의 낡은 lockfile을 넣지 않았습니다. 처음 `npm install`을 실행하면 현 Expo 의존성과 `expo-sqlite`를 받아 새 `package-lock.json`이 생성됩니다. 저장소에 올릴 때 해당 lockfile도 함께 커밋하세요.
-
-터미널 1 (서버):
-
-```bash
+npm ci
 npm run api
-# http://localhost:4000/health
-# http://localhost:4000/menu
 ```
 
-터미널 2 (앱):
+터미널 2에서 같은 폴더로 이동해 고객 앱을 시작합니다.
 
 ```bash
 npm start
-# i : iOS Simulator
-# a : Android Emulator
-# w : 웹 (AsyncStorage 폴백)
 ```
 
-### 실기기 / Expo Go
+- `w`로 웹, `i`로 iOS 시뮬레이터, `a`로 Android 에뮬레이터를 엽니다. [매장 웹](http://localhost:4000/admin)에는 API 시작 시 설정한 토큰을 입력합니다.
+- API 기본 주소는 웹·iOS 시뮬레이터에서 `http://localhost:4000`, Android 에뮬레이터에서 `http://10.0.2.2:4000`입니다. 실기기에서는 같은 네트워크에 있는 개발 PC 주소를 `EXPO_PUBLIC_API_URL`로 설정합니다.
+- V3는 기기별 데모 ID와 로컬 관리자 토큰을 사용합니다. 테스트 데이터로만 실행하고 서버를 인터넷에 공개하지 마세요.
 
-`.env.example`을 `.env`에 복사한 뒤 Mac의 로컬 IP를 지정합니다. 휴대폰과 Mac이 같은 Wi-Fi에 있어야 하고, 개발 서버 포트 4000이 허용돼야 합니다.
+### 주요 API
 
-```dotenv
-EXPO_PUBLIC_API_URL=http://192.168.0.10:4000
-```
+| 요청 | 동작 |
+| --- | --- |
+| `GET /health`, `GET /menu` | 서버 상태와 메뉴 조회. `/menu?fail=1`로 503 오류 재현 |
+| `POST /orders` | 요청 ID와 상품 목록으로 주문 등록 |
+| `GET /orders`, `GET /orders/:id` | 현재 기기의 데모 주문 목록과 상세 정보 조회 |
+| `GET /admin/orders` | 매장 주문 목록 조회 |
+| `PATCH /admin/orders/:id`, `DELETE /admin/orders/:id` | 주문 상태 변경과 사유를 남기는 취소 |
 
-Android Emulator는 기본값 `10.0.2.2:4000`, iOS Simulator와 웹은 기본값 `localhost:4000`을 사용합니다. 이 예제는 로컬 HTTP로만 실행합니다. **실제 배포 시에는 HTTPS, 사용자 인증, 서버 검증과 적절한 접근 제어가 필수**입니다.
+서버의 `/cart`와 `/cart/items`는 별도 REST API 실습용입니다. 앱에서 사용하는 기기 장바구니와 연결되지 않습니다.
 
-## API 명세
-
-| 요청 | 기능 | 앱 사용 여부 |
-| --- | --- | --- |
-| `GET /menu` | 메뉴 조회 (`?fail=1`로 503 테스트) | 예 |
-| `POST /orders` | 주문 기록 저장 (`requestId`, `items`) | 예 |
-| `GET /orders` | 해당 익명 ID의 데모 주문 조회 | 테스트용 |
-| `GET /cart` | 서버 측 별도 연습용 장바구니 조회 | 아니요 |
-| `POST /cart/items` | 서버 장바구니 추가 | 아니요 |
-| `PATCH /cart/items/:id` | 서버 장바구니 수량 수정 | 아니요 |
-| `DELETE /cart/items/:id` | 서버 장바구니 항목 삭제 | 아니요 |
-| `DELETE /cart/items` | 서버 장바구니 전체 삭제 | 아니요 |
-
-`/cart` API는 이전 REST CRUD 학습용으로 남아 있고 **사용자의 기기 SQLite 장바구니와 동기화되지 않습니다.** 주문하기는 오직 기기 장바구니 항목을 `POST /orders`에 보냅니다.
-
-예시:
-
-```bash
-curl http://localhost:4000/menu
-curl -X POST http://localhost:4000/orders \
-  -H 'Content-Type: application/json' \
-  -H 'X-Demo-Client-Id: demo_user_123456' \
-  -d '{"requestId":"req_unique_123456","items":[{"itemId":"americano","quantity":2}]}'
-```
-
-메뉴 ID는 `GET /menu` 실제 응답으로 확인하세요.
-
-## 검증
-
-서버와 SQLite SQL 테스트는 외부 패키지 없이 실행할 수 있습니다.
-
-```bash
-npm run test:sqlite
-```
-
-전체 Expo 검증은 `npm install` 이후 가능합니다.
+### 테스트와 검증 범위
 
 ```bash
 npm run typecheck
-npm run lint
 npm test
-npx expo export --platform web
+npm run test:sqlite
+npm run lint
 ```
 
-이 환경에서는 **서버 SQLite·SQL 구문 테스트 및 TS 파싱**까지 수행했습니다. npm 레지스트리에 접근할 수 없어 Expo 의존성 설치, TypeScript 전체 타입 검사, 웹 번들 생성과 **iOS/Android 시뮬레이터 실행은 아직 완료하지 못했습니다.** 문서의 QA 체크리스트로 본인의 Mac에서 확인 후 결과를 기록해야 합니다.
+[V3 자동화 기록](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/47786027725/job/146516343603)에서 타입 검사와 테스트 14개가 통과했습니다. 이후 iOS 화면 자동화는 키보드 닫기 단계에서 중단됐습니다. iOS·Android 실기기 전체 흐름은 별도 검증 대상입니다.
 
-## 폴더
+[주문 관리 설계](docs/v3-order-lifecycle.md) · [컴포넌트 목록](docs/component-catalog.md) · [QA 체크리스트](docs/qa-checklist.md) · [SwiftUI 비교 실습](docs/migration-exercise.md)
 
-```text
-src/app/                       메뉴 / 상세 / 장바구니 3화면
-src/context/cart-context.tsx   화면 간 장바구니 상태 공유
-src/services/cart-storage.native.ts   iOS/Android SQLite
-src/services/cart-storage.ts   웹 AsyncStorage 폴백
-src/services/cart-sql.ts       기기 SQLite 공통 SQL 구문
-src/services/cart-api.ts       POST 주문·재시도 ID
-scripts/mock-api.mjs           로컬 Node + SQLite 서버
-tests/server-sqlite.test.mjs   SQLite 서버 및 주문 통합 테스트
-tests/cart-storage-sql.test.mjs   모바일 저장 SQL 테스트
-docs/devlog-2026-11-13.md     DB 설계 변경 일지
-docs/qa-checklist.md          실제 기기 QA 체크리스트
-```
+## 프로젝트 배경
 
-## MySQL로 확장하려면
-
-실제 서비스에 회원·매장·결제·주문 상태가 추가되면 **서버 쪽만** MySQL/PostgreSQL로 교체하면 됩니다. 앱에서 직접 MySQL에 접속하거나 DB 자격 증명을 앱에 넣으면 안 됩니다. 앱은 HTTPS API만 호출하고 서버가 DB에 접근하는 구조로 유지해야 합니다.
-
-## V3 주문 관리
-
-고객 주문 내역 및 상세, 관리자 주문 상태 변경 및 논리 취소 기능. [실행 방법 및 권한 정책](docs/v3-order-lifecycle.md). V3 실행 및 QA 미검증.
+카페에서 손님과 직원 양쪽의 주문 과정을 경험한 뒤, 페이타랩의 React Native 앱 개발 인턴 공고를 참고해 개인 학습 프로젝트로 시작했습니다. 페이타랩·패스오더와 제휴 관계가 없으며 실제 매장 주문이나 결제는 처리하지 않습니다.
