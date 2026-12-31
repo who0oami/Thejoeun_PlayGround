@@ -1,28 +1,70 @@
-# OMG · 반려견 사진으로 3D 모델 만들기와 털 색상 분석
+# OMG · 사진 한 장으로 만든 반려견 3D 모델
 
-**2026년 5월 · 9인 팀 프로젝트**  
-**유지현** | 앱 전체 기획 · 프론트엔드 화면 및 사용자 흐름 기획 · 3D 모델 생성과 색상 분석 구현
+**[3D 모델 직접 돌려보기](https://who0oami.github.io/assets/omg/viewer.html?v=lab1)** · [6초 회전 영상](https://who0oami.github.io/assets/omg/retriever.mp4) · [GLB 다운로드](./assets/retriever.glb?raw=true) · [앱 화면과 팀 시연](https://who0oami.github.io/projects.html?v=lab1#omg)
 
-[구현 노트북](./dog-3d-color-extraction.ipynb) · [포트폴리오에서 앱 화면 보기](https://who0oami.github.io/projects.html#omg) · [TripoSR 원본 저장소](https://github.com/VAST-AI-Research/TripoSR)
+| 입력 사진 | TripoSR로 만든 모델 |
+| :---: | :---: |
+| <img src="./assets/input.png" width="302" alt="옆으로 서서 고개를 돌린 래브라도 리트리버"> | <img src="./assets/rotation.gif" width="238" alt="생성한 래브라도 메시를 360도 회전한 영상"> |
 
-OMG는 반려견 정보를 등록하고, 챗봇에 고민을 물어보며, 추천받은 상품을 살펴볼 수 있는 커머스 앱입니다. 팀은 사진을 이용한 견종 분류와 상품 추천, 커뮤니티, 주문·재고 관리 기능을 함께 기획했습니다.
+[입력 사진 원본](https://commons.wikimedia.org/wiki/File:Labrador_at_age_10_months.JPG) · Peckinpah, Public Domain. 전신이 보이는 영역을 잘라 사용했습니다. 오른쪽 GIF는 [저장소의 MP4](./assets/retriever.mp4)를 축소한 미리보기입니다.
 
-이 폴더에는 제가 맡은 사진 처리 실험을 담았습니다. 같은 사진에서 회전해 볼 수 있는 3D 모델과 털 색상별 비율을 각각 얻는 과정을 노트북으로 구현했습니다. 견종 분류와 상품 추천, 앱 연동 코드는 이 폴더에 포함되지 않습니다.
+## 프로젝트와 담당 범위
 
-## 사진 한 장을 여러 각도에서 보려면
+**2026년 5월 · 9인 팀 · 유지현**  
+OMG는 보호자가 반려견 정보를 등록하고 챗봇에 고민을 물어본 뒤 추천 상품을 살펴보는 커머스 앱입니다. 앱 전체 기획과 프론트엔드 화면 흐름을 맡았고, 프로필에 쓰는 사진에서 3D 모델과 털 색상별 비율을 얻는 기능을 [Kaggle 노트북](./dog-3d-color-extraction.ipynb)으로 구현했습니다.
 
-1. 입력 사진을 먼저 표시해 파일이 맞는지 확인합니다.
-2. 사전 학습된 TripoSR의 `run.py`를 실행해 GLB 메시와 회전 영상을 생성합니다. GPU 사용 여부에 따라 처리 단위를 조정합니다.
-3. Kaggle에서 `model-viewer`가 빈 화면으로 표시되는 경우가 있어, Trimesh로 GLB를 읽고 Plotly의 `Mesh3d`에 정점과 삼각형 정보를 직접 전달했습니다.
-4. 강아지가 바닥에서 떠 보이는 문제를 줄이기 위해 표시용 정점의 X·Y 좌표에서 각각 평균을 빼고 Z 좌표에서 최솟값을 뺐습니다. 가장 낮은 지점이 높이 0에 놓입니다.
+이 폴더에는 사진 처리 코드와 **2027년 1월에 별도로 실행한 래브라도 예시**를 담았습니다. 견종 분류와 상품 추천은 팀 프로젝트의 다른 기능입니다.
 
-## 배경색이 털 색상으로 집계되는 문제
+## 사진을 바꾼 이유
 
-사진 전체를 집계하면 흰 벽이나 갈색 바닥이 결과에 섞입니다. `get_foreground_pixels`에서 전경 픽셀을 선별하고, 배경을 분리하기 어려운 경우에는 이미지 중앙 영역을 사용합니다.
+처음에는 정면을 보고 앉은 코기 사진을 사용했습니다. 앞에서는 눈과 목걸이가 잘 보였지만, 모델을 돌리면 등 쪽이 어둡게 뭉쳤습니다. 다른 사진 네 장으로 모델을 만들고 각각 45도 간격으로 여덟 방향을 확인했습니다. 그중 몸통과 다리가 함께 보이고 반대편의 털 색도 구분되는 래브라도 결과를 골랐습니다.
 
-`assign_color_labels`는 밝기와 채도, RGB 채널 간 관계를 기준으로 블랙·화이트·브라운·그레이를 구분합니다. 색상별 비중을 계산해 높은 순서대로 컬러칩과 함께 표시합니다. 조명이나 그림자, 배경에 따라 비율이 달라질 수 있습니다.
+사진에 없는 얼굴 반대편과 꼬리 모양은 모델이 추정합니다. 실제 체형이나 치수를 측정하는 용도로는 한계가 있습니다.
 
-## Kaggle에서 실행하기
+## 래브라도 실행 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| 입력 | PNG 900 × 721 px 한 장 |
+| 메시 | 정점 12,930개 · 삼각형 25,856개 · 정점별 색상 포함 |
+| 회전 영상 | MP4 · 720 × 720 px · 24 fps · 144프레임 · 6초 |
+| 색상 분석 | 배경을 제외한 픽셀 255,346개 · [원본 수치 CSV](./assets/colors.csv) |
+
+| 색상 | 픽셀 수 | 비율 |
+| --- | ---: | ---: |
+| 브라운 | 123,554 | 48.39% |
+| 화이트 | 64,867 | 25.40% |
+| 블랙 | 56,154 | 21.99% |
+| 그레이 | 10,771 | 4.22% |
+
+색상은 **입력 사진에서 분리한 전경**을 기준으로 계산했습니다. 밝기와 채도, RGB 채널 간 관계로 분류하고 경계가 모호한 픽셀은 가장 가까운 기준색에 배정합니다. 다리 아래 그림자도 어두운 색으로 집계되므로 이 비율은 사진 속 색 분포를 나타냅니다.
+
+## 구현 과정
+
+1. **배경 제거와 메시 추출** — rembg로 배경을 제거하고 사전 학습된 TripoSR로 입체 형태를 추정합니다. CPU에서는 [scikit-image 어댑터](./cpu_mc.py)로 Marching Cubes를 실행해 표면을 삼각형으로 변환합니다.
+2. **회전 중심과 바닥 맞추기** — Kaggle에서 기본 뷰어가 빈 화면으로 표시되는 경우가 있어 Trimesh로 GLB의 정점과 면을 읽고 Plotly로 그렸습니다. [후처리 코드](./process.py)에서는 X·Y 좌표의 평균을 빼고 가장 낮은 Z 좌표를 0으로 맞춥니다. 웹 뷰어용 GLB를 내보낼 때는 Y축이 위를 향하도록 회전합니다.
+3. **영상 생성** — [렌더링 코드](./render.py)에서 정점 색상과 표면 방향을 이용해 ModernGL로 메시를 그립니다. 프레임마다 시점을 2.5도씩 이동하고 FFmpeg로 영상을 만듭니다.
+
+## CPU에서 같은 예시 실행하기
+
+[실행 스크립트](./reproduce.sh)는 원본 노트북의 메시 보정과 색상 분석 코드를 래브라도 사진 한 장에 맞게 정리한 버전입니다. 원본의 메시 해상도 256을 128로 낮췄고, 회전 영상은 TripoSR의 기본 렌더러 대신 추출한 메시로 만들었습니다.
+
+Linux · Python 3.12 · Git · FFmpeg(libx264) · EGL을 지원하는 Mesa 환경에서 아래 명령을 이 폴더에서 실행합니다. 처음 실행할 때는 [TripoSR 소스](https://github.com/VAST-AI-Research/TripoSR/tree/107cefdc244c39106fa830359024f6a2f1c78871)와 [모델 가중치](https://huggingface.co/stabilityai/TripoSR), DINO 설정, 배경 제거 모델을 내려받을 인터넷 연결이 필요합니다.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements-cpu.txt
+bash reproduce.sh
+```
+
+결과는 `output/`에 저장합니다. `norm.glb`는 영상용 중간 메시이고, `retriever.glb`는 웹 뷰어용 모델입니다. `retriever.mp4`, `rotation.gif`, `colors.csv`도 함께 생성합니다. 저장소의 `assets/`는 덮어쓰지 않습니다.
+
+동일한 입력으로 다시 실행해 GLB와 MP4의 SHA-256이 각각 포트폴리오 파일과 일치하는 것을 확인했습니다. 검증할 때는 미리 내려받은 원본 소스 경로(`TRIPOSR_SRC`), 가중치 폴더(`TRIPOSR_WEIGHTS`), DINO 설정 파일(`DINO_CONFIG`), U²-Net 폴더(`U2NET_HOME`)를 지정했습니다. 스크립트는 임시 복사본에만 CPU 호환 설정을 적용합니다.
+
+<details>
+<summary>원본 Kaggle 노트북 실행 방법</summary>
 
 1. [노트북](./dog-3d-color-extraction.ipynb)을 Kaggle Notebook으로 가져오고 반려견 사진을 입력 데이터에 추가합니다. 패키지와 모델을 내려받을 수 있도록 인터넷을 켜고 GPU 사용을 권장합니다.
 2. 설치 셀을 먼저 실행합니다. PyTorch 환경에서 TripoSR 저장소와 의존성을 설치합니다.
@@ -37,3 +79,5 @@ OMG는 반려견 정보를 등록하고, 챗봇에 고민을 물어보며, 추�
 | 회전·확대 가능한 메시, 색상별 비율과 컬러칩 | 노트북 셀 출력 |
 
 저장된 노트북에는 실행 출력이 없습니다. 단일 사진에서 보이지 않는 부분은 모델이 추정하므로 실제 체형이나 치수를 확인하는 용도로는 적합하지 않습니다.
+
+</details>
