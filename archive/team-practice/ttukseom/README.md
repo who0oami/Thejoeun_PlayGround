@@ -61,19 +61,15 @@ python -m pip install fastapi uvicorn pymysql requests lxml
 python python/router.py
 ```
 
-다른 터미널에서 서버 응답을 확인합니다.
+서버가 시작되면 로컬 포트 `8008`에서 다음 경로를 사용할 수 있습니다.
 
-```bash
-curl http://127.0.0.1:8008/health
-# {"message":"ok"}
-```
+| 경로 | 용도 |
+| --- | --- |
+| `GET /health` | API 서버 응답 확인. 정상 응답 예시는 `{"message":"ok"}`이며 DB 연결과 외부 수집 상태는 검사하지 않습니다. |
+| `GET /docs` | Swagger UI에서 요청 형식과 응답 구조 확인 |
 
-- 기본 설정에서는 [Swagger UI](http://127.0.0.1:8008/docs)에서 요청 형식을 확인할 수 있습니다.
-- DB 조회에는 MySQL과 해당 테이블이 필요합니다. [설정 파일](python/config.py)을 참고해 `python/.env`에 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`을 지정합니다. 이메일 인증에는 SMTP 설정도 필요합니다.
-- 서버 상태 확인은 DB 연결이나 외부 데이터 수집 성공 여부까지 검사하지 않습니다.
+주차장 기본 정보를 조회하려면 MySQL에 `parkinglot` 테이블이 필요합니다. [설정 파일](python/config.py)을 참고해 `python/.env`에 `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`을 지정합니다. 이메일 인증에는 SMTP 설정도 필요합니다.
 
-### k6 부하 테스트
+### k6 스크립트 실행 전 확인 사항
 
-[중간 부하](loadtest/k6/medium.js)의 통과 기준은 p95 응답 시간 500ms 미만과 실패율 1% 미만입니다. [높은 부하](loadtest/k6/high.js)는 각각 800ms 미만, 2% 미만입니다. [성능 가정](PERFORMANCE_ASSUMPTIONS.md)과 함께 설정한 목표이며 실측 결과는 포함하지 않았습니다.
-
-두 스크립트는 요청의 20%를 `/facility`로 보내지만 [현재 시설 라우터](python/facility.py)는 `/facility/recommendations`를 제공합니다. 실행 전 경로와 필수 인자를 맞춰야 404 응답이 실패율에 섞이지 않습니다. 현황 조회는 외부 사이트에 요청을 보내므로 반복 테스트에는 로컬 모의 응답을 권장합니다.
+[중간 부하](loadtest/k6/medium.js)와 [높은 부하](loadtest/k6/high.js) 스크립트 모두 시설 조회 경로가 `/facility`로 설정돼 있습니다. 실행 전에 [현재 API 경로](python/facility.py)인 `/facility/recommendations`로 맞춰야 합니다. 주차 현황과 시설 조회는 외부 사이트에 요청을 보내므로 반복 테스트에는 로컬 모의 응답을 권장합니다.
