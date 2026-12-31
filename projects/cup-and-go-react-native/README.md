@@ -2,11 +2,15 @@
 
 카페에서 일한 경험을 바탕으로 주문 앱과 매장 관리 화면을 만들었습니다. 손님은 앱에서 음료가 준비됐는지 확인할 수 있습니다. 매장에서 주문을 취소하면 직원이 적은 취소 사유와 환불 금액도 주문 내역에 남습니다.
 
-[시연 영상 (2분 15초)](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2) · [포트폴리오](https://who0oami.github.io/projects.html#cup) · [테스트 결과 (19개 통과)](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/48278512970/job/148214529764)
+**[주문과 모의 결제 직접 해보기](https://who0oami.github.io/cup-go/)** · [시연 영상 (2분 15초)](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2) · [포트폴리오](https://who0oami.github.io/projects.html#cup) · [테스트 결과 (19개 통과)](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/48278512970/job/148214529764)
 
 **V6.2** · React Native · Expo · TypeScript · Node.js · SQLite
 
-시연은 Expo 웹에서 진행했습니다. 결제와 환불은 모두 모의로 처리합니다.
+장바구니에서 **승인 후 응답 끊김**을 선택하고 모의 결제를 해 보세요. 같은 요청으로 다시 시도해도 **주문 내역**에는 한 건만 남습니다. **매장 체험**에서 주문을 취소하면 환불 내역도 확인할 수 있습니다.
+
+웹 체험판은 원본의 메뉴와 주문 검증 코드를 사용합니다. 회원가입 없이 이용할 수 있고, 주문은 현재 탭에만 저장합니다. [체험판 소스 코드](https://github.com/who0oami/who0oami.github.io/tree/main/cup-go)
+
+아래 서버와 SQLite 설명은 영상 속 원본 앱(Expo 웹) 기준입니다. 결제와 환불은 모두 모의로 처리합니다.
 
 ## 결제 버튼을 다시 눌렀을 때
 
