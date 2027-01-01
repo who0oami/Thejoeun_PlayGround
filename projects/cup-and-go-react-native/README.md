@@ -8,7 +8,36 @@
 
 [최신 V6.2 소스와 실행 방법](https://github.com/who0oami/Thejoeun_PlayGround/tree/feature/cup-and-go-auth/projects/cup-and-go-react-native) · [세 화면 시연 영상 보기 (2분 15초)](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2) · [포트폴리오](https://who0oami.github.io/projects.html#cup)
 
-[![고객 앱과 매장 및 보안 관리자 화면을 함께 보여주는 시연 영상 표지](https://who0oami.github.io/assets/cup-go-v62/roles-poster.jpg)](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2)
+## V6.2 실행 화면
+
+이 문서의 실행 화면은 [V6.2 브랜치](https://github.com/who0oami/Thejoeun_PlayGround/tree/feature/cup-and-go-auth/projects/cup-and-go-react-native) 기준입니다. 현재 브랜치의 V3 실행법은 아래에 있습니다.
+
+바닐라 빈 라떼 한 잔을 고르고 5,200원을 모의 결제했습니다. 고객 영수증의 주문 번호 **AFD58FC9**가 매장에도 같은 금액으로 한 건 접수됐습니다.
+
+| 1 · 추천 메뉴 | 2 · 상품 상세 | 3 · 장바구니 | 4 · 결제 완료 |
+| :---: | :---: | :---: | :---: |
+| ![고객 앱 홈](docs/screenshots/home.png) | ![바닐라 빈 라떼 선택](docs/screenshots/detail.png) | ![수량과 결제 수단 확인](docs/screenshots/cart.png) | ![모의 결제 후 주문 번호 확인](docs/screenshots/paid.png) |
+
+### 매장에 들어온 같은 주문
+
+![매장 관리 웹에 동일한 주문 번호와 라떼 한 잔이 접수된 모습](docs/screenshots/partner.png)
+
+V6.2 고객 앱을 Expo 웹으로 빌드하고 매장 웹과 함께 로컬 Node.js API에 연결했습니다. 테스트 계정과 임시 SQLite를 사용했습니다. 실제 결제망이나 iOS·Android 실기기에서 처리한 주문은 아닙니다.
+
+<details>
+<summary>웹 체험판에서 결제 응답이 끊기는 상황 재현하기</summary>
+
+[웹 체험판](https://who0oami.github.io/cup-go/)에서 클래식 에스프레소 두 잔을 담고 **승인 후 응답 끊김**을 선택합니다. 모의 결제 후 **같은 요청으로 다시 시도**를 누르면 기존 주문을 찾습니다.
+
+![결제 응답이 끊긴 상태에서 재시도할 수 있는 장바구니](docs/screenshots/cafe.png)
+
+| 같은 요청으로 찾은 영수증 | 매장 체험에 접수된 주문 한 건 |
+| :---: | :---: |
+| <img src="docs/screenshots/replay.png" width="270" alt="기존 주문을 찾았다는 영수증"> | ![에스프레소 두 잔이 한 주문으로 접수된 목록](docs/screenshots/store.png) |
+
+위 세 장은 별도의 [브라우저 체험판 소스](https://github.com/who0oami/who0oami.github.io/tree/main/cup-go)를 로컬에서 실행한 화면입니다. 주문 상태는 현재 탭에만 저장됩니다.
+
+</details>
 
 [브라우저에서 모의 주문](https://who0oami.github.io/cup-go/) · [원본 앱과 관리 웹 시연 2분 15초](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2)
 
