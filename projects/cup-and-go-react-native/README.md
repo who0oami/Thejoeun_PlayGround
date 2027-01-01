@@ -1,16 +1,50 @@
 # Cup & Go · 카페 주문 앱
 
-카페에서 일한 경험을 바탕으로 주문 앱과 매장 관리 화면을 만들었습니다. 손님은 앱에서 음료가 준비됐는지 확인할 수 있습니다. 매장에서 주문을 취소하면 직원이 적은 취소 사유와 환불 금액도 주문 내역에 남습니다.
+**개인 프로젝트 · 유지현 [@who0oami](https://github.com/who0oami) · 기획, 고객 앱, 주문 API, 관리 웹, 테스트**
+
+카페에서 손님과 직원 양쪽의 주문 과정을 경험했습니다. 이를 바탕으로 결제 직후 연결이 끊긴 상황을 설계의 출발점으로 삼았습니다. 손님은 다시 시도할 수 있어야 하고, 직원에게는 만들 음료가 한 번만 접수돼야 합니다.
 
 **[주문과 모의 결제 직접 해보기](https://who0oami.github.io/cup-go/)** · [시연 영상 (2분 15초)](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2) · [포트폴리오](https://who0oami.github.io/projects.html#cup) · [테스트 결과 (19개 통과)](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/48278512970/job/148214529764)
 
 **V6.2** · React Native · Expo · TypeScript · Node.js · SQLite
+
+[![고객 앱과 매장 및 보안 관리자 화면을 함께 보여주는 시연 영상 표지](https://who0oami.github.io/assets/cup-go-v62/roles-poster.jpg)](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2)
 
 장바구니에서 **승인 후 응답 끊김**을 선택하고 모의 결제를 해 보세요. 같은 요청으로 다시 시도해도 **주문 내역**에는 한 건만 남습니다. **매장 체험**에서 주문을 취소하면 환불 내역도 확인할 수 있습니다.
 
 웹 체험판은 원본의 메뉴와 주문 검증 코드를 사용합니다. 회원가입 없이 이용할 수 있고, 주문은 현재 탭에만 저장합니다. [체험판 소스 코드](https://github.com/who0oami/who0oami.github.io/tree/main/cup-go)
 
 아래 서버와 SQLite 설명은 영상 속 원본 앱(Expo 웹) 기준입니다. 결제와 환불은 모두 모의로 처리합니다.
+
+## 주문 한 건이 세 화면에 보이기까지
+
+```mermaid
+flowchart TD
+    C["고객 앱 · React Native와 Expo"] -->|주문과 모의 결제| A["Node.js API"]
+    S["매장 웹"] -->|제조 상태 변경과 취소| A
+    B["보안 관리자 웹"] -->|영수증 검증과 감사 기록 조회| A
+    A --> D["서버 SQLite · 주문과 결제 기록"]
+    C --> L["기기 장바구니 · SQLite 또는 웹 저장소"]
+```
+
+저는 고객의 재시도와 매장의 취소를 따로 다뤘습니다. 같은 주문을 다시 보내면 기존 주문을 돌려주고, 취소가 끝난 주문에 다시 취소 요청이 오면 기존 환불 번호를 유지합니다. 아래 흐름은 로컬 서버에 연결한 원본 앱 기준입니다.
+
+```mermaid
+sequenceDiagram
+    participant C as 고객 앱
+    participant A as 주문 API
+    participant D as SQLite
+    participant S as 매장 웹
+    C->>C: 주문 내용과 요청 ID 저장
+    C->>A: 주문 전송
+    A->>D: 고객 ID와 요청 ID로 한 건 저장
+    A--xC: 접수 직후 응답 끊김
+    C->>A: 같은 요청 ID로 재시도
+    A->>D: 기존 주문과 내용 비교
+    A-->>C: 일치하면 기존 주문 번호 반환
+    S->>A: 주문 목록 조회
+    A-->>S: 주문 한 건 표시
+```
 
 ## 결제 버튼을 다시 눌렀을 때
 
