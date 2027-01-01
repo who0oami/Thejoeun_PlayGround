@@ -22,7 +22,7 @@
 
 ![매장 관리 웹에 동일한 주문 번호와 라떼 한 잔이 접수된 모습](docs/screenshots/partner.png)
 
-V6.2 고객 앱을 Expo 웹으로 빌드하고 매장 웹과 함께 로컬 Node.js API에 연결했습니다. 테스트 계정과 임시 SQLite를 사용했습니다. 실제 결제망이나 iOS·Android 실기기에서 처리한 주문은 아닙니다.
+Expo 웹 고객 앱과 매장 웹을 로컬 Node.js API에 연결해 테스트 계정과 임시 SQLite로 모의 결제를 진행했습니다.
 
 <details>
 <summary>웹 체험판에서 결제 응답이 끊기는 상황 재현하기</summary>
@@ -35,20 +35,20 @@ V6.2 고객 앱을 Expo 웹으로 빌드하고 매장 웹과 함께 로컬 Node.
 | :---: | :---: |
 | <img src="docs/screenshots/replay.png" width="270" alt="기존 주문을 찾았다는 영수증"> | ![에스프레소 두 잔이 한 주문으로 접수된 목록](docs/screenshots/store.png) |
 
-위 세 장은 별도의 [브라우저 체험판 소스](https://github.com/who0oami/who0oami.github.io/tree/main/cup-go)를 로컬에서 실행한 화면입니다. 주문 상태는 현재 탭에만 저장됩니다.
+[웹 체험판](https://github.com/who0oami/who0oami.github.io/tree/main/cup-go)은 현재 탭에만 주문을 저장합니다. 매장 체험에서 취소와 모의 환불도 확인할 수 있습니다.
 
 </details>
 
 [브라우저에서 모의 주문](https://who0oami.github.io/cup-go/) · [원본 앱과 관리 웹 시연 2분 15초](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2)
 
-웹 체험판은 현재 탭에서만 동작합니다. 아래 표에서 실행할 버전을 먼저 확인하세요.
+## 버전별 기능과 테스트
 
 | 버전 | 구현 범위 | 검증 결과 |
 | --- | --- | --- |
 | [V6.2 · 포트폴리오 버전](https://github.com/who0oami/Thejoeun_PlayGround/tree/feature/cup-and-go-auth/projects/cup-and-go-react-native) | 계정별 장바구니, 모의 결제·환불, 매장 매출 집계, 보안 관리자 영수증 검증 | [타입 검사·테스트 19/19·린트 통과](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/48278512970/job/148214529764) |
 | V3 · 현재 브랜치 `main` | 메뉴 검색, 로컬 장바구니, 주문 내역, 매장 주문 처리와 취소 | [타입 검사·테스트 14/14 통과](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/47786027725/job/146516343603) |
 
-영상은 V6.2의 고객 앱, 매장 웹, 보안 관리자 웹을 Expo 웹과 로컬 API로 시연합니다. 아래 실행 방법은 주문 관리까지 구현한 **V3** 기준입니다.
+아래 실행 방법은 현재 브랜치의 **V3** 기준입니다.
 
 ## 같은 주문을 다시 보내면 어떻게 될까?
 
@@ -128,10 +128,6 @@ npm run test:sqlite
 npm run lint
 ```
 
-[V3 자동화 기록](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/47786027725/job/146516343603)에서 타입 검사와 테스트 14개가 통과했습니다. 이후 iOS 화면 자동화는 키보드 닫기 단계에서 중단됐습니다. iOS·Android 실기기 전체 흐름은 별도 검증 대상입니다.
+[V3 자동화 기록](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/47786027725/job/146516343603)에서 타입 검사와 테스트 14개가 통과했습니다. iOS 화면 자동화는 키보드 닫기 단계에서 중단됐습니다.
 
 [주문 관리 설계](docs/v3-order-lifecycle.md) · [컴포넌트 목록](docs/component-catalog.md) · [QA 체크리스트](docs/qa-checklist.md) · [SwiftUI 비교 실습](docs/migration-exercise.md)
-
-## 프로젝트 배경
-
-카페에서 손님과 직원 양쪽의 주문 과정을 경험한 뒤, 페이타랩의 React Native 앱 개발 인턴 공고를 참고해 개인 학습 프로젝트로 시작했습니다. 페이타랩·패스오더와 제휴 관계가 없으며 실제 매장 주문이나 결제는 처리하지 않습니다.
