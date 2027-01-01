@@ -1,19 +1,41 @@
-# OMG · 사진 한 장으로 만든 반려견 3D 모델
+# OMG · 반려견 맞춤 커머스와 사진 기반 3D 프로필
+
+**2026.05 · 9인 팀 · 유지현 [@who0oami](https://github.com/who0oami) · 앱 기획, 화면 흐름 설계, 3D 모델 생성과 색상 분석 구현**
+
+“우리 강아지에게 맞는 간식은 뭘까?”라는 질문에서 시작했습니다. 저는 보호자가 반려견의 나이와 몸무게, 견종을 한 화면에서 확인하고, 궁금한 점을 챗봇에 물어본 뒤 상품의 가격과 옵션까지 살펴보는 흐름을 설계했습니다.
 
 **[3D 모델 직접 돌려보기](https://who0oami.github.io/assets/omg/viewer.html?v=lab1)** · [6초 회전 영상](https://who0oami.github.io/assets/omg/retriever.mp4) · [GLB 다운로드](./assets/retriever.glb?raw=true) · [앱 화면과 팀 시연](https://who0oami.github.io/projects.html?v=lab1#omg)
+
+## 제가 설계한 구매 흐름
+
+| 1 · 반려견 프로필 | 2 · 챗봇 상담 | 3 · 상품 상세 |
+| :---: | :---: | :---: |
+| ![반려견 등록 정보](https://who0oami.github.io/assets/case-study/omg-profile.webp) | ![챗봇에 질문하는 화면](https://who0oami.github.io/assets/case-study/omg-chat.webp) | ![상품 옵션과 구매 화면](https://who0oami.github.io/assets/case-study/omg-product.webp) |
+| 반려견 정보 확인 | 고민과 조건을 질문 | 옵션을 고르고 구매 |
+
+위 화면은 팀 프로젝트의 시연 자료입니다. 제가 맡은 개발 범위는 [사진에서 3D 모델과 털 색상 비율을 얻는 실험](./dog-3d-color-extraction.ipynb)입니다. 견종 분류와 상품 추천은 팀의 다른 기능입니다.
+
+## 프로필 사진 한 장으로 어디까지 볼 수 있을까
+
+보호자가 이미 등록하는 사진을 활용하면 추가 촬영 없이 어떤 정보를 얻을 수 있을지 살펴봤습니다. 사진 속 색을 세는 일과 가려진 몸의 형태를 추정하는 일은 따로 처리했습니다.
+
+```mermaid
+flowchart TD
+    A["반려견 사진 한 장"] --> B["rembg · 배경 제거"]
+    B --> C["TripoSR · 보이지 않는 면까지 형태 추정"]
+    B --> D["전경 픽셀의 밝기와 색상 분류"]
+    C --> E["메시 추출과 좌표 보정"]
+    E --> F["GLB 뷰어와 회전 영상"]
+    D --> G["색상별 픽셀 수와 비율 CSV"]
+```
+
+아래는 팀 발표 이후 **2027년 1월에 CPU로 다시 실행한 래브라도 예시**입니다. 3D 출력은 프로필 표현 가능성을 검토한 결과이며, 상품 사이즈를 자동으로 정하는 기능은 구현 범위에 포함하지 않았습니다.
 
 | 입력 사진 | TripoSR로 만든 모델 |
 | :---: | :---: |
 | <img src="./assets/input.png" width="302" alt="옆으로 서서 고개를 돌린 래브라도 리트리버"> | <img src="./assets/rotation.gif" width="238" alt="생성한 래브라도 메시를 360도 회전한 영상"> |
 
 [입력 사진 원본](https://commons.wikimedia.org/wiki/File:Labrador_at_age_10_months.JPG) · Peckinpah, Public Domain. 전신이 보이는 영역을 잘라 사용했습니다. 오른쪽 GIF는 [저장소의 MP4](./assets/retriever.mp4)를 축소한 미리보기입니다.
-
-## 프로젝트와 담당 범위
-
-**2026년 5월 · 9인 팀 · 유지현**  
-OMG는 보호자가 반려견 정보를 등록하고 챗봇에 고민을 물어본 뒤 추천 상품을 살펴보는 커머스 앱입니다. 앱 전체 기획과 프론트엔드 화면 흐름을 맡았고, 프로필에 쓰는 사진에서 3D 모델과 털 색상별 비율을 얻는 기능을 [Kaggle 노트북](./dog-3d-color-extraction.ipynb)으로 구현했습니다.
-
-이 폴더에는 사진 처리 코드와 **2027년 1월에 별도로 실행한 래브라도 예시**를 담았습니다. 견종 분류와 상품 추천은 팀 프로젝트의 다른 기능입니다.
 
 ## 사진을 바꾼 이유
 
