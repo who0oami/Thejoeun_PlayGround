@@ -20,7 +20,7 @@
 
 ![매장 관리 웹에 동일한 주문 번호와 라떼 한 잔이 접수된 모습](docs/screenshots/partner.png)
 
-V6.2 고객 앱을 Expo 웹으로 빌드하고 매장 웹과 함께 로컬 Node.js API에 연결했습니다. 테스트 계정과 임시 SQLite를 사용했습니다. 실제 결제망이나 iOS·Android 실기기에서 처리한 주문은 아닙니다.
+Expo 웹 고객 앱과 매장 웹을 로컬 Node.js API에 연결해 테스트 계정과 임시 SQLite로 모의 결제를 진행했습니다.
 
 <details>
 <summary>웹 체험판에서 결제 응답이 끊기는 상황 재현하기</summary>
@@ -33,15 +33,9 @@ V6.2 고객 앱을 Expo 웹으로 빌드하고 매장 웹과 함께 로컬 Node.
 | :---: | :---: |
 | <img src="docs/screenshots/replay.png" width="270" alt="기존 주문을 찾았다는 영수증"> | ![에스프레소 두 잔이 한 주문으로 접수된 목록](docs/screenshots/store.png) |
 
-위 세 장은 별도의 [브라우저 체험판 소스](https://github.com/who0oami/who0oami.github.io/tree/main/cup-go)를 로컬에서 실행한 화면입니다. 주문 상태는 현재 탭에만 저장됩니다.
+[웹 체험판](https://github.com/who0oami/who0oami.github.io/tree/main/cup-go)은 현재 탭에만 주문을 저장합니다. 매장 체험에서 취소와 모의 환불도 확인할 수 있습니다.
 
 </details>
-
-웹 체험판 장바구니에서 **승인 후 응답 끊김**을 선택하고 모의 결제를 해 보세요. 같은 요청으로 다시 시도해도 **주문 내역**에는 한 건만 남습니다. **매장 체험**에서 주문을 취소하면 환불 내역도 확인할 수 있습니다.
-
-웹 체험판은 원본의 메뉴와 주문 검증 코드를 사용합니다. 회원가입 없이 이용할 수 있고, 주문은 현재 탭에만 저장합니다. [체험판 소스 코드](https://github.com/who0oami/who0oami.github.io/tree/main/cup-go)
-
-아래 서버와 SQLite 설명은 원본 앱(Expo 웹) 기준입니다. 결제와 환불은 모두 모의로 처리합니다.
 
 ## 주문 한 건이 세 화면에 보이기까지
 
@@ -145,10 +139,6 @@ npm run test:sqlite
 
 GitHub Actions에서 타입 검사와 린트, 테스트 19개가 모두 통과했습니다. 두 번째 명령은 전체 테스트 중 SQLite 관련 4개를 따로 실행합니다.
 
-iOS·Android 실기기에서는 주문부터 환불까지 전 과정을 아직 확인하지 않았습니다.
-
 [주문 상태 관리](docs/v3-order-lifecycle.md) · [계정 도입](docs/auth-v4.md) · [모의 결제](docs/payment-v5.md) · [역할별 권한](docs/security-v62.md)
 
 </details>
-
-페이타랩의 React Native 개발 인턴 공고를 참고해 시작한 개인 프로젝트입니다. 페이타랩·패스오더와 제휴 관계는 없습니다.
