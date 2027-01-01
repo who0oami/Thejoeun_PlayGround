@@ -1,10 +1,18 @@
 # Cup & Go | 카페 주문 앱과 매장 관리 웹
 
-고객이 메뉴를 담고 주문하면 매장에서 접수부터 픽업까지 상태를 관리합니다. 네트워크가 끊겨 같은 주문을 다시 보내도 매장에는 한 건만 접수되도록 구현했습니다.
+**개인 프로젝트 · 유지현 [@who0oami](https://github.com/who0oami) · 기획, 고객 앱, 주문 API, 관리 웹, 테스트**
+
+카페에서 손님과 직원 양쪽의 주문 과정을 경험했습니다. 이를 바탕으로 결제 직후 연결이 끊긴 상황을 설계의 출발점으로 삼았습니다. 손님은 다시 시도할 수 있어야 하고, 직원에게는 만들 음료가 한 번만 접수돼야 합니다.
 
 **React Native · Expo · TypeScript · Node.js · SQLite**
 
 [최신 V6.2 소스와 실행 방법](https://github.com/who0oami/Thejoeun_PlayGround/tree/feature/cup-and-go-auth/projects/cup-and-go-react-native) · [세 화면 시연 영상 보기 (2분 15초)](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2) · [포트폴리오](https://who0oami.github.io/projects.html#cup)
+
+[![고객 앱과 매장 및 보안 관리자 화면을 함께 보여주는 시연 영상 표지](https://who0oami.github.io/assets/cup-go-v62/roles-poster.jpg)](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2)
+
+[브라우저에서 모의 주문](https://who0oami.github.io/cup-go/) · [원본 앱과 관리 웹 시연 2분 15초](https://who0oami.github.io/assets/cup-go-v62/roles-demo.mp4?v=2)
+
+웹 체험판은 현재 탭에서만 동작합니다. 아래 표에서 실행할 버전을 먼저 확인하세요.
 
 | 버전 | 구현 범위 | 검증 결과 |
 | --- | --- | --- |
@@ -14,6 +22,23 @@
 영상은 V6.2의 고객 앱, 매장 웹, 보안 관리자 웹을 Expo 웹과 로컬 API로 시연합니다. 아래 실행 방법은 주문 관리까지 구현한 **V3** 기준입니다.
 
 ## 같은 주문을 다시 보내면 어떻게 될까?
+
+```mermaid
+sequenceDiagram
+    participant C as 고객 앱
+    participant A as 주문 API
+    participant D as SQLite
+    participant S as 매장 웹
+    C->>C: 주문 내용과 요청 ID 저장
+    C->>A: 주문 전송
+    A->>D: 고객 ID와 요청 ID로 한 건 저장
+    A--xC: 접수 직후 응답 끊김
+    C->>A: 같은 요청 ID로 재시도
+    A->>D: 기존 주문과 내용 비교
+    A-->>C: 일치하면 기존 주문 번호 반환
+    S->>A: 주문 목록 조회
+    A-->>S: 주문 한 건 표시
+```
 
 고객 앱은 주문을 보내기 전에 요청 ID를 저장합니다. 서버는 메뉴 가격으로 합계를 다시 계산하고, 고객 ID와 요청 ID의 조합이 중복되지 않도록 SQLite에 `UNIQUE(client_id, request_id)` 제약을 둡니다.
 
