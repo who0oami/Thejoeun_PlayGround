@@ -7,6 +7,7 @@ import { SharedArray } from "k6/data";
 const levels = {
   medium: { vus: 50, duration: "30s", p95: 500, failure: 0.01 },
   high: { vus: 150, duration: "30s", p95: 800, failure: 0.02 },
+  stress: { vus: 300, duration: "30s", p95: 800, failure: 0.02 },
   recovery: { vus: 10, duration: "15s", p95: 500, failure: 0.01 },
 };
 const { source, level, port } = __ENV;
@@ -16,7 +17,11 @@ if (!plan || !["demo", "live"].includes(source) || !/^\d+$/.test(port)) {
 }
 const cases = new SharedArray(source, () => JSON.parse(open(__ENV.cases)));
 export const options = {
-  vus: plan.vus, duration: plan.duration, gracefulStop: "6s",
+  scenarios: {
+    forecast: {
+      executor: "constant-vus", vus: plan.vus, duration: plan.duration, gracefulStop: "6s",
+    },
+  },
   maxRedirects: 0,
   summaryTrendStats: ["avg", "med", "p(95)", "p(99)", "max"],
   thresholds: {

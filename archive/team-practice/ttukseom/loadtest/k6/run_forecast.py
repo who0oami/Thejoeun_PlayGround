@@ -90,7 +90,7 @@ def run(work, sock, preflight):
         if preflight:
             return []
         return [run_k6(source, level, port, work) for source in ("demo", "live")
-                for level in ("medium", "high", "recovery")]
+                for level in ("medium", "high", "stress", "recovery")]
     finally:
         server.terminate()
         server.wait(timeout=10)
