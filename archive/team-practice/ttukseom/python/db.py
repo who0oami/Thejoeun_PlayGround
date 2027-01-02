@@ -1,10 +1,11 @@
 import hashlib
 
 import config
-import pymysql
 
 
 def connect():
+    import pymysql
+
     return pymysql.connect(
         host=config.hostip,
         user=config.hostuser,

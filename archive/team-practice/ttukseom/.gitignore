@@ -201,3 +201,6 @@ Carthage/Build/
 
 # Firebase (iOS)
 GoogleService-Info.plist
+# Flow local observation store and fitted live model
+*.sqlite3-*
+*.ridge.json
