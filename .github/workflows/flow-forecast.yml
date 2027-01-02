@@ -1,0 +1,51 @@
+name: Flow forecast
+on:
+  push:
+    branches: [main, feature/flow-ridge-forecast]
+    paths:
+      - '.github/workflows/flow-forecast.yml'
+      - 'archive/team-practice/ttukseom/python/**'
+      - 'archive/team-practice/ttukseom/swift/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  forecast:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: archive/team-practice/ttukseom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: archive/team-practice/ttukseom
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test collection, evaluation and both forecast modes
+        run: |
+          cd python
+          python -m pip install -q -r requirements.txt
+          python -m unittest discover -s tests -v
+      - name: Exercise the Swift client against FastAPI
+        run: |
+          export FLOW_DB_PATH="$RUNNER_TEMP/test.sqlite3"
+          export FLOW_API_BASE_URL="http://127.0.0.1:8008"
+          python python/router.py &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS "$FLOW_API_BASE_URL/health"
+          APP=swift/hangangpark/hangangpark
+          MACOSX_DEPLOYMENT_TARGET=13.0 swiftc -swift-version 5 -parse-as-library \
+            "$APP"/Model/{APIModels,FacilityRecommendation,ParkingLotStatus,UserSession}.swift \
+            "$APP"/Service/APIClient.swift swift/ForecastSmoke.swift -o "$RUNNER_TEMP/ForecastSmoke"
+          "$RUNNER_TEMP/ForecastSmoke"
+      - name: Build SwiftUI for the iOS simulator
+        run: |
+          xcodebuild -version
+          xcodebuild -quiet -project swift/hangangpark/hangangpark.xcodeproj \
+            -scheme hangangpark -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
