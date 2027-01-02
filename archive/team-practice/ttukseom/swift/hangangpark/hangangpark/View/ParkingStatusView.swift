@@ -23,16 +23,6 @@ struct ParkingStatusView: View {
                         currentParkingSection
                             .id("currentParkingSection")
                         actionButtons
-
-                        if !viewModel.message.isEmpty {
-                            Text(viewModel.message)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(14)
-                                .background(.white)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                        }
                     }
                     .padding(.horizontal, 22)
                     .padding(.top, 20)
@@ -57,6 +47,7 @@ struct ParkingStatusView: View {
                         Image(systemName: "arrow.clockwise")
                     }
                 }
+                .accessibilityLabel("주차 현황 새로고침")
                 .disabled(viewModel.isLoading)
             }
         }
@@ -73,7 +64,7 @@ struct ParkingStatusView: View {
                         .font(.largeTitle.weight(.bold))
                         .foregroundStyle(.white)
 
-                    Text("현재 주차가능대수")
+                    Text("현재 주차 가능 대수")
                         .font(.headline)
                         .foregroundStyle(.white.opacity(0.88))
                 }
@@ -121,13 +112,26 @@ struct ParkingStatusView: View {
                         proxy.scrollTo("currentParkingSection", anchor: .top)
                     }
                 } label: {
-                    SummaryCard(title: "현재 잔여", value: "\(viewModel.totalAvailable)대", systemImage: "parkingsign.circle.fill")
+                    SummaryCard(
+                        title: "현재 잔여",
+                        value: viewModel.totalAvailable.map { "\($0)대" } ?? "—",
+                        systemImage: "parkingsign.circle.fill"
+                    )
                 }
                 .buttonStyle(.plain)
 
-                SummaryCard(title: "조회 구역", value: "4곳", systemImage: "mappin.and.ellipse")
+                SummaryCard(
+                    title: "조회 구역",
+                    value: viewModel.live.map { "\($0.data.count)곳" } ?? "—",
+                    systemImage: "mappin.and.ellipse"
+                )
             }
         }
+    }
+
+    private var statusLabel: String {
+        if viewModel.live != nil { return "실시간" }
+        return viewModel.isLoading ? "조회 중" : "조회 실패"
     }
 
     private var currentParkingSection: some View {
@@ -137,14 +141,16 @@ struct ParkingStatusView: View {
                     Text("현재 잔여 대수")
                         .font(.title2.weight(.bold))
                         .foregroundStyle(Color(red: 0.12, green: 0.16, blue: 0.22))
-                    Text("한강공원 주차 페이지의 주차가능대수를 가져옵니다.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    if viewModel.live?.source == .live {
+                        Text("한강공원 주차 현황 기준")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Spacer()
 
-                Text(viewModel.isLoading ? "업데이트 중" : "실시간")
+                Text(statusLabel)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Color(red: 0.06, green: 0.52, blue: 0.48))
                     .padding(.horizontal, 10)
@@ -153,8 +159,16 @@ struct ParkingStatusView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
 
-            ForEach(viewModel.displayParkingLots) { lot in
-                ParkingLotRow(lot: lot)
+            if let live = viewModel.live {
+                ForEach(live.data) { lot in
+                    ParkingLotRow(lot: lot)
+                }
+            } else if let error = viewModel.liveError {
+                Text(error)
+                    .foregroundStyle(.secondary)
+                Button("다시 조회") { Task { await viewModel.loadParkingLots() } }
+            } else {
+                ProgressView("주차 현황을 불러오고 있습니다.")
             }
         }
         .padding(20)
@@ -253,7 +267,7 @@ private struct PredictionActionButtonLabel: View {
                     .font(.title3.weight(.bold))
                     .foregroundStyle(.white)
 
-                Text("1~8시간 뒤 주차장별 여유 공간을 미리 확인하세요.")
+                Text("뚝섬 실시간 예측과 잠실역 기록 시연을 확인하세요.")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.86))
                     .fixedSize(horizontal: false, vertical: true)
