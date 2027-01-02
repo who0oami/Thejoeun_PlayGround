@@ -48,4 +48,18 @@ jobs:
           xcodebuild -version
           xcodebuild -quiet -project swift/hangangpark/hangangpark.xcodeproj \
             -scheme hangangpark -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build
+            -derivedDataPath "$RUNNER_TEMP/FlowBuild" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build
+      - name: Launch Debug replay and verify the simulator calls FastAPI
+        run: |
+          python python/router.py > "$RUNNER_TEMP/replay.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8008/health
+          bash swift/replay-smoke.sh \
+            "$RUNNER_TEMP/FlowBuild/Build/Products/Debug-iphonesimulator/hangangpark.app" \
+            "$RUNNER_TEMP/replay.log" "$RUNNER_TEMP/flow-replay.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flow-ios-replay
+          path: ${{ runner.temp }}/flow-replay.png
+          retention-days: 7
