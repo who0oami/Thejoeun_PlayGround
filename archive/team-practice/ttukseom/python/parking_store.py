@@ -71,10 +71,13 @@ def record(rows: list[dict], at: datetime) -> None:
         )
 
 
-def history() -> dict[int, list[dict]]:
+def history(window: int = RETENTION_SECONDS) -> dict[int, list[dict]]:
+    """Fetch a time window ending with the newest observation, inclusive."""
     with _database() as db:
         snapshots = db.execute(
-            "SELECT bucket, observed_at, lots FROM parking_snapshots ORDER BY bucket"
+            "SELECT bucket, observed_at, lots FROM parking_snapshots "
+            "WHERE bucket >= (SELECT MAX(bucket) FROM parking_snapshots) - ? ORDER BY bucket",
+            (window,),
         ).fetchall()
     result = {}
     for bucket, observed, payload in snapshots:

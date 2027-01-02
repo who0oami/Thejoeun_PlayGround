@@ -104,6 +104,14 @@ class StoreTests(unittest.TestCase):
             record(self.rows, self.at.replace(tzinfo=None))
         self.assertEqual(history(), {})
 
+    def test_prediction_window_includes_exact_two_hour_lag(self):
+        for i in range(13):
+            record(self.rows, self.at + timedelta(minutes=15 * i))
+        recent = history(window=7200)
+        self.assertEqual(len(history()), 13)
+        self.assertEqual(len(recent), 9)
+        self.assertEqual(max(recent) - min(recent), 7200)
+
     def test_retention_uses_latest_sample(self):
         record(self.rows, self.at)
         record(self.rows, self.at + timedelta(days=90))

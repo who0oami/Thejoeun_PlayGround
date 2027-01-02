@@ -52,17 +52,10 @@ def train_live() -> dict:
     bundle = {"as_of": last, "split": split, "models": models}
     path = model_path()
     # Readers never see half a model if the collector and API run together.
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8") as f:
-        temp = Path(f.name)
-        try:
-            json.dump(bundle, f, ensure_ascii=False, allow_nan=False)
-        except Exception:
-            temp.unlink(missing_ok=True)
-            raise
-    try:
+    with tempfile.TemporaryDirectory(dir=path.parent) as staging:
+        temp = Path(staging) / "model.json"
+        temp.write_text(json.dumps(bundle, ensure_ascii=False, allow_nan=False), encoding="utf-8")
         os.replace(temp, path)
-    finally:
-        temp.unlink(missing_ok=True)
     return bundle
 
 
@@ -70,7 +63,7 @@ def live_prediction(hours: int, now: datetime) -> dict:
     path = model_path()
     if not path.is_file():
         raise NotReady(WAIT)
-    snapshots = history()
+    snapshots = history(window=2 * HOUR)
     if not snapshots:
         raise NotReady(WAIT)
     last = max(snapshots)
@@ -85,9 +78,7 @@ def live_prediction(hours: int, now: datetime) -> dict:
         lots = []
         for i, name in enumerate(LOT_NAMES):
             row = current[i]
-            data = lot_series({t: snapshots[t] for t in (last, last - HOUR, last - 2 * HOUR)
-                               if t in snapshots}, i)
-            x = features(data, last, hours)
+            x = features(lot_series(snapshots, i), last, hours)
             weights = bundle["models"][name][str(hours)]
             lots.append({"parkinglotname": name, "capacity": row["capacity"],
                          "available": row["available"],
