@@ -1,0 +1,43 @@
+name: Flow forecast k6
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/flow-validation]
+    paths:
+      - '.github/workflows/flow-k6.yml'
+      - 'archive/team-practice/ttukseom/loadtest/k6/forecast.js'
+      - 'archive/team-practice/ttukseom/loadtest/k6/run_forecast.py'
+permissions:
+  contents: read
+jobs:
+  k6:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: archive/team-practice/ttukseom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: archive/team-practice/ttukseom
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Flow and Grafana k6 v1.3.0
+        run: |
+          python -m pip install -q -r python/requirements.txt
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 -o k6.tar.gz https://github.com/grafana/k6/releases/download/v1.3.0/k6-v1.3.0-linux-amd64.tar.gz
+          echo '84d26fc1f7bc03e02f2e016b3b1b20c032e05dfe461fca82de4e3a6ebe72ddbd  k6.tar.gz' | sha256sum -c -
+          tar -xzf k6.tar.gz
+          echo "$RUNNER_TEMP/k6-v1.3.0-linux-amd64" >> "$GITHUB_PATH"
+      - name: Test demo and isolated four-lot inference on localhost
+        run: python loadtest/k6/run_forecast.py | tee "$RUNNER_TEMP/flow-k6.log"
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-forecast-k6
+          path: ${{ runner.temp }}/flow-k6.log
+          retention-days: 14
