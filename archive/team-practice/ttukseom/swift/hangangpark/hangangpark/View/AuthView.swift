@@ -24,6 +24,18 @@ struct AuthView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     header
+                    #if DEBUG
+                    NavigationLink {
+                        JamsilForecastDemo()
+                    } label: {
+                        Label("잠실역 기록으로 예측 시연", systemImage: "chart.line.uptrend.xyaxis")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    #endif
                     authCard
                 }
                 .padding(.horizontal, 24)

@@ -23,7 +23,15 @@ struct hangangparkApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-FlowReplay") {
+                NavigationStack { JamsilForecastDemo() }
+            } else {
+                RootView()
+            }
+            #else
             RootView()
+            #endif
         }
     }
 }
