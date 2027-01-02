@@ -1,0 +1,37 @@
+{
+  "source": "https://www.ihangangpark.kr/parking/region/region3",
+  "run": "https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/53276696101",
+  "observation": {
+    "observed_at": "2027-01-02T18:11:45+09:00",
+    "lots": [
+      {
+        "parkinglotname": "뚝섬1주차장",
+        "capacity": 64,
+        "available": 50
+      },
+      {
+        "parkinglotname": "뚝섬2주차장",
+        "capacity": 356,
+        "available": 279
+      },
+      {
+        "parkinglotname": "뚝섬3주차장",
+        "capacity": 123,
+        "available": 20
+      },
+      {
+        "parkinglotname": "뚝섬4주차장",
+        "capacity": 131,
+        "available": 73
+      }
+    ]
+  },
+  "evaluation": {
+    "status": "insufficient_data",
+    "snapshots": 1,
+    "first_bucket": "2027-01-02T18:00:00+09:00",
+    "last_bucket": "2027-01-02T18:00:00+09:00",
+    "split": "2026-12-26T18:15:00+09:00",
+    "reason": "학습 14일과 검증 7일을 합쳐 최소 21일의 기록이 필요합니다."
+  }
+}
