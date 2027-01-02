@@ -1,0 +1,96 @@
+{
+  "source": "https://data.seoul.go.kr/dataList/OA-21084/S/1/datasetView.do",
+  "target": "주차장별 하루 이용 대수",
+  "unit": "대/일",
+  "records": 4372,
+  "start": "2024-01-01",
+  "train_labels_through": "2026-09-29",
+  "test_from": "2026-10-01",
+  "test_through": "2026-12-31",
+  "input_lag_days_min": 2,
+  "lots": {
+    "뚝섬1주차장": {
+      "records": 1093,
+      "train": 948,
+      "test": 92,
+      "last_week": {
+        "mae": 50.61,
+        "rmse": 86.26
+      },
+      "past_four_weeks": {
+        "mae": 49.27,
+        "rmse": 69.65
+      },
+      "ridge": {
+        "mae": 42.24,
+        "rmse": 59.06
+      }
+    },
+    "뚝섬2주차장": {
+      "records": 1093,
+      "train": 948,
+      "test": 92,
+      "last_week": {
+        "mae": 205.58,
+        "rmse": 367.19
+      },
+      "past_four_weeks": {
+        "mae": 211.82,
+        "rmse": 322.05
+      },
+      "ridge": {
+        "mae": 197.03,
+        "rmse": 294.46
+      }
+    },
+    "뚝섬3주차장": {
+      "records": 1093,
+      "train": 948,
+      "test": 92,
+      "last_week": {
+        "mae": 122.93,
+        "rmse": 191.02
+      },
+      "past_four_weeks": {
+        "mae": 126.61,
+        "rmse": 172.95
+      },
+      "ridge": {
+        "mae": 82.77,
+        "rmse": 139.14
+      }
+    },
+    "뚝섬4주차장": {
+      "records": 1093,
+      "train": 948,
+      "test": 92,
+      "last_week": {
+        "mae": 125.66,
+        "rmse": 180.89
+      },
+      "past_four_weeks": {
+        "mae": 118.13,
+        "rmse": 158.54
+      },
+      "ridge": {
+        "mae": 91.0,
+        "rmse": 140.93
+      }
+    }
+  },
+  "pooled": {
+    "test": 368,
+    "last_week": {
+      "mae": 126.2,
+      "rmse": 229.93
+    },
+    "past_four_weeks": {
+      "mae": 126.46,
+      "rmse": 202.25
+    },
+    "ridge": {
+      "mae": 103.26,
+      "rmse": 179.87
+    }
+  }
+}

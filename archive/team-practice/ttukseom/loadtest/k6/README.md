@@ -1,29 +1,49 @@
-# k6 Load Test (Local Only)
+# Flow 예측 API 부하 테스트
 
-This folder contains a basic smoke test for the FastAPI server.
+**2027년 1월 2일 · k6 v1.3.0 · 총 114,376건 · HTTP 실패 0건 · 응답 불일치 0건**
 
-## 1) Run server
-Start the API first (default port 8008):
-- `python python/router.py`
+가상 사용자 수를 50명에서 150명, 300명까지 올린 뒤 10명으로 낮췄습니다. 300명 구간에서 요청의 95%가 잠실역 시연은 36.6ms 이내, 주차장 네 곳을 한 번에 예측하는 경로는 377.2ms 이내에 끝났습니다.
 
-## 2) Run k6 (Local only)
-These scripts are fixed to local server (`http://127.0.0.1:8008`) and do not
-support remote URLs.
+[GitHub Actions 실행 기록](https://github.com/who0oami/Thejoeun_PlayGround/actions/runs/53277190555) · [측정 원본 JSON](../../docs/forecast-k6.json) · [k6 시나리오](forecast.js) · [실행 스크립트](run_forecast.py)
 
-Medium:
-- `k6 run loadtest/k6/medium.js`
+## 측정 결과
 
-High:
-- `k6 run loadtest/k6/high.js`
+| 경로 | 가상 사용자 | 시간 | 요청 | 초당 요청 | p50 | p95 | p99 | HTTP 실패 | 검증 실패 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 잠실역 | 50 | 30s | 7,400 | 245.4 | 2.1 | 8.1 | 19.8 | 0 | 0 |
+| 잠실역 | 150 | 30s | 22,068 | 731.1 | 1.7 | 12.0 | 27.1 | 0 | 0 |
+| 잠실역 | 300 | 30s | 42,113 | 1393.9 | 10.0 | 36.6 | 60.7 | 0 | 0 |
+| 잠실역 | 10 (회복) | 15s | 740 | 48.9 | 3.8 | 5.5 | 6.0 | 0 | 0 |
+| 4곳 동시 예측 | 50 | 30s | 7,393 | 244.8 | 1.6 | 6.4 | 45.9 | 0 | 0 |
+| 4곳 동시 예측 | 150 | 30s | 17,227 | 570.0 | 60.0 | 99.0 | 125.6 | 0 | 0 |
+| 4곳 동시 예측 | 300 | 30s | 16,695 | 548.1 | 340.6 | 377.2 | 395.6 | 0 | 0 |
+| 4곳 동시 예측 | 10 (회복) | 15s | 740 | 48.9 | 2.9 | 6.4 | 28.0 | 0 | 0 |
 
-Auth (login only):
-- `ADMIN_ID=your_admin_id ADMIN_PASSWORD=your_password k6 run loadtest/k6/auth.js`
+네 곳 동시 예측에서 가상 사용자를 150명에서 300명으로 늘리자 처리량은 초당 570.0건에서 548.1건으로 줄었고 p95는 99.0ms에서 377.2ms로 늘었습니다. 10명으로 부하를 낮추자 p95는 6.4ms로 돌아왔습니다. 이 실행에서는 높은 부하에서 처리량이 더 늘지 않았습니다. 지연 원인을 특정하려면 서버와 부하 발생기를 분리해 추가 측정해야 합니다.
 
-## 3) What it tests
-- 60% GET /parkinglot
-- 20% GET /facility
-- 20% GET /parkinglot/live
+응답 시간 단위는 ms입니다. p50은 중앙값, p95와 p99는 각각 요청의 95%, 99%가 완료되는 시간을 나타냅니다. 초당 요청 수는 k6가 집계한 실제 처리량입니다. 회복 구간도 동일한 서버 프로세스를 사용했습니다.
 
-Thresholds:
-- Medium: p95 < 500ms, error rate < 1%
-- High: p95 < 800ms, error rate < 2%
+## 무엇을 측정했나
+
+- **잠실역**은 `GET /parkinglot/predict?source=demo`에서 2026년 6월 30일간 오전 10시 기준 1~8시간 뒤의 결과 240개를 순환합니다. 저장한 릿지 회귀 모델을 호출합니다.
+- **4곳 동시 예측**은 `GET /parkinglot/predict?source=live`에서 임시 SQLite의 최근 관측 구간과 학습된 모델을 읽고, 한 요청에 주차장 4곳의 결과를 반환합니다. 재현 가능한 부하를 만들기 위해 21일 분량의 합성 데이터를 임시 DB에만 넣어 학습합니다. 종료하면 삭제하며 [예측 정확도 평가](../../docs/validation.md)에서는 제외합니다.
+- 측정 전에 두 경로의 입력 248개를 HTTP로 검증했습니다. 본 측정에서는 HTTP 200, 자료 구분, 시각, 예측 간격, 주차장 수, 각 주차장의 잔여 대수와 예측값 등을 직접 계산한 기대 응답과 매번 비교했습니다. 이 검사는 API와 코드의 일치 여부를 봅니다.
+- FastAPI 0.170.9, Uvicorn 0.58.0 워커 1개, Python 3.12.16, scikit-learn 1.10.0. Ubuntu 24.04, 논리 CPU 4개의 GitHub Actions 러너 한 대에서 서버와 k6를 함께 실행했습니다. 매 요청 후 0.2초를 쉬고, 다음 요청을 보냅니다.
+- 각 경로와 부하 수준을 별도 k6 프로세스로 실행했습니다. 설정한 p95 상한은 50명과 회복 구간 500ms, 150명과 300명 구간 800ms입니다. HTTP 실패율은 각각 1%와 2% 미만이어야 하고, 전체 응답 검증 성공률은 100%여야 합니다.
+- 대상은 로컬 서버의 예측 경로로 한정했습니다. 외부 주차 포털 호출과 MySQL, 인증, 실제 모바일 네트워크 지연은 포함하지 않았습니다. 가상 사용자 300명은 설정한 부하이며 운영 서버의 최대 수용 인원은 별도로 측정해야 합니다.
+
+## 다시 실행하기
+
+Linux 또는 macOS에서 Python 3.12와 [Grafana k6](https://grafana.com/docs/k6/latest/set-up/install-k6/)를 준비한 뒤 Flow 디렉터리에서 실행합니다. 아래 첫 번째 테스트 명령은 k6 설치 없이 예비 검증만 진행합니다.
+
+```bash
+python -m pip install -r python/requirements.txt
+python loadtest/k6/run_forecast.py --preflight
+python loadtest/k6/run_forecast.py
+```
+
+서버는 사용하지 않는 127.0.0.1 포트에서 시작합니다. 외부 주차 정보 주소는 비활성화하고 리다이렉트도 차단합니다. `TEST_ENV`와 단계별 `K6_RESULT` 행에서 결과를 확인할 수 있습니다. GitHub Actions에서는 [Flow forecast k6](https://github.com/who0oami/Thejoeun_PlayGround/actions/workflows/flow-k6.yml)를 수동 실행해 같은 절차를 반복할 수 있습니다.
+
+## 기존 팀 실습 스크립트
+
+`medium.js`, `high.js`, `auth.js`는 팀 실습 기록입니다. 위 결과에는 사용하지 않았습니다. 앞의 두 스크립트에는 예전 시설 조회 주소가 있고 주차 현황 경로에서 외부 사이트를 반복 호출할 수 있습니다. 실습용 모의 서버로 격리한 뒤 사용하세요.
